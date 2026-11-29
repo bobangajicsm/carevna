@@ -1,0 +1,14 @@
+# Nikad u repo
+wp-config.php
+.env
+*.sql
+*.log
+
+# Sistem / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Build
+node_modules/

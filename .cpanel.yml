@@ -1,0 +1,7 @@
+---
+deployment:
+  tasks:
+    - export WPCONTENT=/home/carevnar/public_html/wp-content
+    - /bin/mkdir -p $WPCONTENT/themes/carevna $WPCONTENT/plugins/carevna-core
+    - /bin/cp -R theme/. $WPCONTENT/themes/carevna/
+    - /bin/cp -R plugin/. $WPCONTENT/plugins/carevna-core/
