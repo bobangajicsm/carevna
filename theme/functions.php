@@ -20,4 +20,5 @@ require_once CAREVNA_DIR . '/inc/template-tags.php';
 if ( class_exists( 'WooCommerce' ) ) {
 	require_once CAREVNA_DIR . '/inc/woocommerce.php';
 	require_once CAREVNA_DIR . '/inc/filters.php';
+	require_once CAREVNA_DIR . '/inc/product.php';
 }

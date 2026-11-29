@@ -132,6 +132,111 @@
 	});
 	paintWish();
 
+	/* ---------- Strana proizvoda ---------- */
+	var pdpForm = $('.js-pdp-form');
+	var sticky = $('.js-sticky-cart');
+
+	function setText(sel, text) { $$(sel).forEach(function (el) { el.textContent = text; }); }
+
+	if (pdpForm) {
+		var variations = {};
+		var hints = {};
+		try { variations = JSON.parse(pdpForm.dataset.variations || '{}'); } catch (e) { /* prazno */ }
+		try { hints = JSON.parse(pdpForm.dataset.hints || '{}'); } catch (e) { /* prazno */ }
+		var idInput = $('.js-variation-id', pdpForm);
+
+		var onVariant = function (input) {
+			var v = variations[input.value];
+			if (idInput && v) { idInput.value = v.id; }
+			if (v) { setText('.js-price', v.price); }
+			var hint = $('.js-hint', pdpForm);
+			if (hint && hints[input.value]) { hint.textContent = hints[input.value]; }
+			setText('.js-variant-label', input.dataset.label || '');
+			$$('.js-guide-card').forEach(function (c) { c.classList.toggle('is-selected', c.dataset.value === input.value); });
+			// Promena varijante vraća dugme "Dodaj u korpu".
+			$$('.js-added').forEach(function (a) { a.hidden = true; });
+			$$('.js-add, .js-sticky-add').forEach(function (b) { b.hidden = false; });
+		};
+		$$('.js-variant', pdpForm).forEach(function (input) {
+			input.addEventListener('change', function () { onVariant(input); });
+		});
+
+		var addToCart = function () {
+			var data = window.carevnaData || {};
+			if (!data.addToCartUrl || !window.fetch) { pdpForm.submit(); return; }
+			var productId = (idInput && idInput.value && idInput.value !== '0') ? idInput.value : pdpForm.querySelector('[name="product_id"]').value;
+			var buttons = $$('.js-add, .js-sticky-add');
+			var error = $('.js-add-error', pdpForm);
+			buttons.forEach(function (b) { b.disabled = true; b.classList.add('is-loading'); });
+			if (error) { error.hidden = true; }
+			var body = new URLSearchParams();
+			body.append('product_id', productId);
+			body.append('quantity', '1');
+			fetch(data.addToCartUrl, { method: 'POST', credentials: 'same-origin', body: body })
+				.then(function (r) { return r.json(); })
+				.then(function (res) {
+					buttons.forEach(function (b) { b.disabled = false; b.classList.remove('is-loading'); });
+					if (!res || res.error) {
+						if (error) { error.textContent = 'Nije uspelo dodavanje u korpu. Probaj ponovo ili osveži stranu.'; error.hidden = false; }
+						return;
+					}
+					if (res.fragments && res.fragments['span.js-cart-count']) {
+						var tmp = document.createElement('div');
+						tmp.innerHTML = res.fragments['span.js-cart-count'];
+						var count = tmp.textContent.trim();
+						setText('.js-cart-count', count);
+						$$('.hdr-cart__badge').forEach(function (b) { b.hidden = count === '0'; });
+					}
+					buttons.forEach(function (b) { b.hidden = true; });
+					$$('.js-added').forEach(function (a) { a.hidden = false; });
+					document.body.dispatchEvent(new CustomEvent('carevna:added'));
+				})
+				.catch(function () { pdpForm.submit(); });
+		};
+		pdpForm.addEventListener('submit', function (e) { e.preventDefault(); addToCart(); });
+		$$('.js-sticky-add').forEach(function (b) { b.addEventListener('click', addToCart); });
+
+		// Lepljiva traka: vidi se kad glavno dugme izađe iz ekrana.
+		var actions = $('.pdp-actions');
+		if (sticky && actions && 'IntersectionObserver' in window) {
+			new IntersectionObserver(function (entries) {
+				var out = !entries[0].isIntersecting && entries[0].boundingClientRect.top < 0;
+				sticky.classList.toggle('is-visible', out);
+				sticky.setAttribute('aria-hidden', out ? 'false' : 'true');
+				$$('button, a', sticky).forEach(function (el) { el.tabIndex = out ? 0 : -1; });
+			}).observe(actions);
+		}
+	}
+
+	// Galerija na telefonu: brojač i tačkice.
+	var track = $('.js-gallery');
+	if (track) {
+		var dots = $$('.pdp-gallery__dots span');
+		var indexEl = $('.js-gallery-index');
+		var ticking = false;
+		track.addEventListener('scroll', function () {
+			if (ticking) { return; }
+			ticking = true;
+			requestAnimationFrame(function () {
+				var i = Math.round(track.scrollLeft / track.clientWidth);
+				if (indexEl) { indexEl.textContent = i + 1; }
+				dots.forEach(function (d, n) { d.classList.toggle('is-active', n === i); });
+				ticking = false;
+			});
+		}, { passive: true });
+	}
+
+	// Recenzije: otvori formu.
+	$$('.js-review-toggle').forEach(function (b) {
+		b.addEventListener('click', function () {
+			var form = document.getElementById(b.getAttribute('aria-controls'));
+			if (!form) { return; }
+			form.hidden = !form.hidden;
+			b.setAttribute('aria-expanded', form.hidden ? 'false' : 'true');
+			if (!form.hidden) { var f = $('textarea, input', form); if (f) { f.focus(); } }
+		});
+	});
+
 	/* ---------- Učitaj još (telefon) ---------- */
 	document.addEventListener('click', function (e) {
 		var more = e.target.closest ? e.target.closest('.js-load-more') : null;

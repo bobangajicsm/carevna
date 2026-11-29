@@ -21,6 +21,14 @@ add_action(
 		wp_enqueue_style( 'carevna-fonts', CAREVNA_URI . '/assets/css/fonts.css', array(), carevna_asset_version( 'assets/css/fonts.css' ) );
 		wp_enqueue_style( 'carevna', CAREVNA_URI . '/assets/css/main.css', array( 'carevna-fonts' ), carevna_asset_version( 'assets/css/main.css' ) );
 		wp_enqueue_script( 'carevna', CAREVNA_URI . '/assets/js/main.js', array(), carevna_asset_version( 'assets/js/main.js' ), array( 'strategy' => 'defer', 'in_footer' => true ) );
+		wp_localize_script(
+			'carevna',
+			'carevnaData',
+			array(
+				'addToCartUrl' => class_exists( 'WC_AJAX' ) ? WC_AJAX::get_endpoint( 'add_to_cart' ) : '',
+				'cartUrl'      => function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : '',
+			)
+		);
 
 		// Blok stilovi Woo-a ne trebaju (koristimo klasične šablone).
 		wp_dequeue_style( 'wc-blocks-style' );

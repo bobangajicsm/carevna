@@ -156,3 +156,22 @@ function carevna_shop_title(): string {
 	}
 	return 'Sav nakit';
 }
+
+/*
+ * Na strani proizvoda podvuci njegovu kategoriju u glavnom meniju.
+ */
+add_filter(
+	'nav_menu_css_class',
+	static function ( $classes, $item ) {
+		if ( function_exists( 'is_product' ) && is_product() && 'product_cat' === $item->object ) {
+			$product = wc_get_product( get_queried_object_id() );
+			$cat     = $product ? carevna_primary_category( $product ) : null;
+			if ( $cat && (int) $item->object_id === $cat->term_id ) {
+				$classes[] = 'current-menu-item';
+			}
+		}
+		return $classes;
+	},
+	10,
+	2
+);
