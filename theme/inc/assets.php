@@ -56,3 +56,18 @@ add_action(
 	},
 	1
 );
+
+// Favicon: bordo Ц na crnoj podlozi (ako u Prilagodi nije izabrana druga ikonica sajta).
+add_action(
+	'wp_head',
+	static function () {
+		if ( has_site_icon() ) {
+			return;
+		}
+		$base = CAREVNA_URI . '/assets/img/';
+		printf( '<link rel="icon" href="%s" type="image/svg+xml">' . "\n", esc_url( $base . 'favicon.svg' ) );
+		printf( '<link rel="icon" href="%s" sizes="32x32" type="image/png">' . "\n", esc_url( $base . 'favicon-32.png' ) );
+		printf( '<link rel="apple-touch-icon" href="%s">' . "\n", esc_url( $base . 'apple-touch-icon.png' ) );
+	},
+	2
+);
