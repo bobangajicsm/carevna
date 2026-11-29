@@ -113,6 +113,14 @@ function carevna_breadcrumb(): void {
 		$items[] = array( get_the_title(), '' );
 	} elseif ( function_exists( 'is_shop' ) && is_shop() ) {
 		$items[] = array( carevna_shop_title(), '' );
+	} elseif ( is_home() ) {
+		$items[] = array( 'Blog', '' );
+	} elseif ( is_category() || is_tag() ) {
+		$items[] = array( 'Blog', carevna_blog_url() );
+		$items[] = array( single_term_title( '', false ), '' );
+	} elseif ( is_singular( 'post' ) ) {
+		$items[] = array( 'Blog', carevna_blog_url() );
+		$items[] = array( get_the_title(), '' );
 	} elseif ( is_singular() ) {
 		$items[] = array( get_the_title(), '' );
 	}

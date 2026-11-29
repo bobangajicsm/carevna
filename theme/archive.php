@@ -1,0 +1,12 @@
+<?php
+/**
+ * Arhive objava: teme (kategorije), oznake, datumi.
+ *
+ * @package carevna
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+get_header();
+get_template_part( 'template-parts/blog/archive' );
+get_footer();

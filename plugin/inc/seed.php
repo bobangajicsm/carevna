@@ -133,6 +133,9 @@ function carevna_setup_site(): array {
 	// Naplata, dostava i pouzeće.
 	$log = array_merge( $log, carevna_setup_store() );
 
+	// Blog: teme i URL-ovi.
+	$log = array_merge( $log, carevna_setup_blog() );
+
 	flush_rewrite_rules();
 	return $log;
 }
@@ -520,6 +523,10 @@ function carevna_seed_dispatch( string $action ): array {
 			return carevna_delete_placeholder_products();
 		case 'delete-images':
 			return carevna_delete_placeholder_images();
+		case 'posts':
+			return carevna_seed_posts();
+		case 'delete-posts':
+			return carevna_delete_placeholder_posts();
 	}
 	return array( 'Nepoznata akcija' );
 }
@@ -595,6 +602,20 @@ function carevna_tools_page() {
 	$button( 'products', 'Ubaci placeholder proizvode', 'button button-primary' );
 	$button( 'delete-products', 'Obriši placeholder proizvode', 'button button-link-delete' );
 	$button( 'delete-images', 'Obriši placeholder fotke', 'button button-link-delete' );
+	$posts = count(
+		get_posts(
+			array(
+				'post_type'      => 'post',
+				'post_status'    => 'any',
+				'posts_per_page' => -1,
+				'meta_key'       => CAREVNA_PLACEHOLDER_META, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'fields'         => 'ids',
+			)
+		)
+	);
+	echo '<h2>Probne objave na blogu</h2><p>Tekstovi iz dizajna, dok ne stignu pravi. Trenutno: <strong>' . (int) $posts . '</strong>.</p>';
+	$button( 'posts', 'Ubaci probne objave', 'button button-primary' );
+	$button( 'delete-posts', 'Obriši probne objave', 'button button-link-delete' );
 	do_action( 'carevna_tools_after' );
 	echo '</div>';
 }
