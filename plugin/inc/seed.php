@@ -136,6 +136,9 @@ function carevna_setup_site(): array {
 	// Blog: teme i URL-ovi.
 	$log = array_merge( $log, carevna_setup_blog() );
 
+	// Tekstovi strana (samo prazne).
+	$log = array_merge( $log, carevna_seed_pages_content() );
+
 	flush_rewrite_rules();
 	return $log;
 }

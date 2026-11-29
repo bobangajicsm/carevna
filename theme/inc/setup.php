@@ -11,6 +11,7 @@ add_action(
 	'after_setup_theme',
 	static function () {
 		add_theme_support( 'title-tag' );
+		add_post_type_support( 'page', 'excerpt' ); // Uvod ispod naslova na stranama pomoći.
 		add_theme_support( 'post-thumbnails' );
 		add_theme_support( 'html5', array( 'search-form', 'gallery', 'caption', 'style', 'script', 'navigation-widgets' ) );
 		add_theme_support( 'responsive-embeds' );

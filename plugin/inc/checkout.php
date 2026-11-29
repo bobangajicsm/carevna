@@ -320,10 +320,34 @@ function carevna_free_shipping_min(): float {
 }
 
 /**
- * Briše keš iznosa za besplatnu dostavu.
+ * Cena kurirske dostave (prva uključena "Fiksna cena" u zonama), 0 ako nije podešena.
+ */
+function carevna_flat_shipping_cost(): float {
+	$cached = get_transient( 'carevna_flat_cost' );
+	if ( false !== $cached ) {
+		return (float) $cached;
+	}
+	$cost = 0.0;
+	if ( class_exists( 'WC_Shipping_Zones' ) ) {
+		foreach ( WC_Shipping_Zones::get_zones() as $zone ) {
+			foreach ( $zone['shipping_methods'] as $method ) {
+				if ( 'flat_rate' === $method->id && 'yes' === $method->enabled ) {
+					$cost = (float) preg_replace( '/[^\d.]/', '', str_replace( ',', '.', (string) $method->get_option( 'cost' ) ) );
+					break 2;
+				}
+			}
+		}
+	}
+	set_transient( 'carevna_flat_cost', (string) $cost, DAY_IN_SECONDS );
+	return $cost;
+}
+
+/**
+ * Briše keš iznosa za dostavu.
  */
 function carevna_flush_free_min(): void {
 	delete_transient( 'carevna_free_min' );
+	delete_transient( 'carevna_flat_cost' );
 }
 add_action( 'woocommerce_shipping_zone_method_added', 'carevna_flush_free_min' );
 add_action( 'woocommerce_shipping_zone_method_deleted', 'carevna_flush_free_min' );
@@ -332,7 +356,7 @@ add_action( 'woocommerce_delete_shipping_zone', 'carevna_flush_free_min' );
 add_action(
 	'updated_option',
 	static function ( $option ) {
-		if ( 0 === strpos( $option, 'woocommerce_free_shipping_' ) ) {
+		if ( 0 === strpos( $option, 'woocommerce_free_shipping_' ) || 0 === strpos( $option, 'woocommerce_flat_rate_' ) ) {
 			carevna_flush_free_min();
 		}
 	}
@@ -340,7 +364,7 @@ add_action(
 add_action(
 	'added_option',
 	static function ( $option ) {
-		if ( 0 === strpos( $option, 'woocommerce_free_shipping_' ) ) {
+		if ( 0 === strpos( $option, 'woocommerce_free_shipping_' ) || 0 === strpos( $option, 'woocommerce_flat_rate_' ) ) {
 			carevna_flush_free_min();
 		}
 	}

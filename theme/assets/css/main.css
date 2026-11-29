@@ -673,6 +673,9 @@ p { margin: 0; }
 	font-size: 12px;
 	color: var(--c-dark-muted);
 }
+.site-footer__legal { display: flex; flex-wrap: wrap; gap: 6px 24px; }
+.site-footer__legal a { color: var(--c-dark-muted); text-decoration: none; }
+.site-footer__legal a:hover { color: var(--c-bg); text-decoration: underline; }
 
 /* ---------- Panel sa filterima (drawer) ---------- */
 

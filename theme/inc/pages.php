@@ -55,3 +55,54 @@ add_action(
 	},
 	30
 );
+
+/* ===================== Kratki kodovi za tekstove strana ===================== */
+
+// [carevna polje="biz_name"] — podatak iz Izgled → Prilagodi → Carevna.
+add_shortcode(
+	'carevna',
+	static function ( $atts ) {
+		$key    = sanitize_key( (string) ( $atts['polje'] ?? '' ) );
+		$fields = carevna_settings_fields();
+		return isset( $fields[ $key ] ) ? esc_html( carevna_opt( $key ) ) : '';
+	}
+);
+
+// [carevna_dostava] — cena kurirske dostave iz WooCommerce-a.
+add_shortcode(
+	'carevna_dostava',
+	static function () {
+		$cost = function_exists( 'carevna_flat_shipping_cost' ) ? carevna_flat_shipping_cost() : 0.0;
+		return esc_html( $cost > 0 ? carevna_format_price( $cost ) : '[CENA] din' );
+	}
+);
+
+// [carevna_besplatno] — iznos od kog je dostava besplatna.
+add_shortcode(
+	'carevna_besplatno',
+	static function () {
+		return esc_html( carevna_free_shipping_label() . ' din' );
+	}
+);
+
+// [carevna_rok] — rok isporuke.
+add_shortcode(
+	'carevna_rok',
+	static function () {
+		return esc_html( carevna_opt( 'delivery_time' ) );
+	}
+);
+
+/**
+ * Strane pomoći (meni sa strane): slug => kratak natpis iznad naslova.
+ */
+function carevna_help_pages(): array {
+	return array(
+		'dostava-i-placanje'   => 'plaćaš kad stigne',
+		'povrat-i-zamena'      => '14 dana bez brige',
+		'nega-srebra'          => 'da dugo sija',
+		'velicine-prstena'     => 'izmeri za dva minuta',
+		'uslovi-kupovine'      => 'pravila kupovine',
+		'politika-privatnosti' => 'tvoji podaci',
+	);
+}

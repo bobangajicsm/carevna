@@ -31,9 +31,19 @@ function carevna_blocks( array $parts ): string {
 		list( $type, $value ) = $part;
 		if ( 'h2' === $type ) {
 			$out[] = "<!-- wp:heading -->\n<h2 class=\"wp-block-heading\">{$value}</h2>\n<!-- /wp:heading -->";
-		} elseif ( 'ul' === $type ) {
+		} elseif ( 'h3' === $type ) {
+			$out[] = "<!-- wp:heading {\"level\":3} -->\n<h3 class=\"wp-block-heading\">{$value}</h3>\n<!-- /wp:heading -->";
+		} elseif ( 'ul' === $type || 'ol' === $type ) {
 			$items = implode( '', array_map( static fn( $i ) => "<!-- wp:list-item -->\n<li>{$i}</li>\n<!-- /wp:list-item -->", $value ) );
-			$out[] = "<!-- wp:list -->\n<ul class=\"wp-block-list\">{$items}</ul>\n<!-- /wp:list -->";
+			$attrs = 'ol' === $type ? ' {"ordered":true}' : '';
+			$out[] = "<!-- wp:list{$attrs} -->\n<{$type} class=\"wp-block-list\">{$items}</{$type}>\n<!-- /wp:list -->";
+		} elseif ( 'table' === $type ) {
+			$head  = array_shift( $value );
+			$thead = '<thead><tr>' . implode( '', array_map( static fn( $c ) => "<th>{$c}</th>", $head ) ) . '</tr></thead>';
+			$tbody = '<tbody>' . implode( '', array_map( static fn( $r ) => '<tr>' . implode( '', array_map( static fn( $c ) => "<td>{$c}</td>", $r ) ) . '</tr>', $value ) ) . '</tbody>';
+			$out[] = "<!-- wp:table -->\n<figure class=\"wp-block-table\"><table>{$thead}{$tbody}</table></figure>\n<!-- /wp:table -->";
+		} elseif ( 'note' === $type ) {
+			$out[] = "<!-- wp:paragraph {\"className\":\"is-note\"} -->\n<p class=\"is-note\">{$value}</p>\n<!-- /wp:paragraph -->";
 		} else {
 			$out[] = "<!-- wp:paragraph -->\n<p>{$value}</p>\n<!-- /wp:paragraph -->";
 		}

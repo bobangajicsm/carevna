@@ -35,7 +35,11 @@ else :
 		</div>
 		<div class="site-footer__bottom">
 			<span>© <?php echo esc_html( gmdate( 'Y' ) ); ?> Carevna · <?php echo esc_html( carevna_opt( 'biz_name' ) ); ?> · PIB <?php echo esc_html( carevna_opt( 'biz_pib' ) ); ?> · MB <?php echo esc_html( carevna_opt( 'biz_mb' ) ); ?> · <?php echo esc_html( carevna_opt( 'biz_address' ) ); ?></span>
-			<span>Plaćanje pouzećem</span>
+			<span class="site-footer__legal">
+				<a href="<?php echo esc_url( carevna_page_url( 'uslovi-kupovine' ) ); ?>">Uslovi kupovine</a>
+				<a href="<?php echo esc_url( carevna_page_url( 'politika-privatnosti' ) ); ?>">Politika privatnosti</a>
+				<span>Plaćanje pouzećem</span>
+			</span>
 		</div>
 	</div>
 </footer>
