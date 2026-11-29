@@ -57,9 +57,71 @@ function carevna_viber_url(): string {
 	return $contact ? get_permalink( $contact ) : home_url( '/' );
 }
 
+/**
+ * Fotke na početnoj: podešavanje => [naziv, rezervna fotka iz placeholder seta].
+ */
+function carevna_home_images(): array {
+	return array(
+		'hero'       => array( 'Glavna fotka (luk)', '4605a5713056c9af4b6fffe5bbf114a4' ),
+		'brand'      => array( 'Poruka brenda (preko cele širine)', 'b7dae95bd64c9f44ff85e8a42e2ffc55' ),
+		'newsletter' => array( 'Newsletter', '20fa76d608851980506a6b0e86737727' ),
+		'insta_1'    => array( 'Nosi se ovako 1', '20b14a030c1222ac74a2f70dcd0b4a1b' ),
+		'insta_2'    => array( 'Nosi se ovako 2 (Reel)', 'f1e02b3633eb126493c3b46846e0f950' ),
+		'insta_3'    => array( 'Nosi se ovako 3', '15be210d52c76249a2e25b68db7e91fc' ),
+		'insta_4'    => array( 'Nosi se ovako 4 (TikTok)', 'd5ec0cc5cb8f7eb6efd70bba4ab152b0' ),
+	);
+}
+
+/**
+ * ID fotke za početnu: izabrana u Prilagodi, inače placeholder.
+ */
+function carevna_home_image_id( string $key ): int {
+	$id = (int) get_theme_mod( 'carevna_img_' . $key, 0 );
+	if ( $id ) {
+		return $id;
+	}
+	$images = carevna_home_images();
+	return isset( $images[ $key ] ) && function_exists( 'carevna_seed_image_id' ) ? carevna_seed_image_id( $images[ $key ][1] ) : 0;
+}
+
+/**
+ * HTML fotke za početnu.
+ *
+ * @param string $key  Ključ.
+ * @param string $size Veličina.
+ * @param array  $attr Atributi.
+ */
+function carevna_home_image( string $key, string $size = 'large', array $attr = array() ): string {
+	$id = carevna_home_image_id( $key );
+	return $id ? wp_get_attachment_image( $id, $size, false, $attr ) : '';
+}
+
 add_action(
 	'customize_register',
 	static function ( WP_Customize_Manager $wp_customize ) {
+		$wp_customize->add_section(
+			'carevna_home',
+			array(
+				'title'       => 'Početna: fotke',
+				'description' => 'Ako fotka nije izabrana, prikazuje se placeholder iz dizajna. Fotke kategorija se menjaju u Proizvodi → Kategorije.',
+				'priority'    => 31,
+			)
+		);
+		foreach ( carevna_home_images() as $key => $image ) {
+			$wp_customize->add_setting( 'carevna_img_' . $key, array( 'default' => 0, 'sanitize_callback' => 'absint' ) );
+			$wp_customize->add_control(
+				new WP_Customize_Media_Control(
+					$wp_customize,
+					'carevna_img_' . $key,
+					array(
+						'label'     => $image[0],
+						'section'   => 'carevna_home',
+						'mime_type' => 'image',
+					)
+				)
+			);
+		}
+
 		$wp_customize->add_section(
 			'carevna',
 			array(

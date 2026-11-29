@@ -48,7 +48,7 @@ $accordion = array(
 		data-hints="<?php echo esc_attr( wp_json_encode( $hints ) ); ?>">
 
 		<?php if ( $variation ) : ?>
-			<fieldset class="pdp-variant">
+			<fieldset class="pdp-variant<?php echo $is_ring ? ' pdp-variant--ring' : ''; ?>">
 				<div class="pdp-variant__head">
 					<legend class="pdp-variant__title"><?php echo esc_html( $is_ring ? 'Veličina' : $variation['label'] ); ?></legend>
 					<a class="pdp-variant__guide" href="<?php echo esc_attr( $is_ring ? '#vodic-velicina' : '#vodic-duzina' ); ?>">

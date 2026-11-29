@@ -23,3 +23,4 @@ require_once CAREVNA_CORE_DIR . 'inc/latinica.php';
 require_once CAREVNA_CORE_DIR . 'inc/woocommerce-sr.php';
 require_once CAREVNA_CORE_DIR . 'inc/admin-fields.php';
 require_once CAREVNA_CORE_DIR . 'inc/seed.php';
+require_once CAREVNA_CORE_DIR . 'inc/newsletter.php';

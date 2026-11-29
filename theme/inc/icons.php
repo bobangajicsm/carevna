@@ -48,17 +48,3 @@ function carevna_icon( string $name, int $size = 18, array $attr = array() ): st
 		$paths[ $name ]
 	);
 }
-
-/**
- * Znak iz logotipa (krunica iz dizajna sajta).
- *
- * @param int $width Širina u px.
- */
-function carevna_logo_mark( int $width = 26 ): string {
-	$height = (int) round( $width * 26 / 32 );
-	return sprintf(
-		'<svg class="logo__mark" width="%1$d" height="%2$d" viewBox="0 0 32 26" fill="none" aria-hidden="true" focusable="false"><path d="M4 19 L5.5 8 L11 13.5 L16 4.5 L21 13.5 L26.5 8 L28 19 Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 23 H28" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="16" cy="2.6" r="1.6" fill="currentColor"/></svg>',
-		$width,
-		$height
-	);
-}

@@ -56,3 +56,40 @@ add_filter(
 		return $fragments;
 	}
 );
+
+/**
+ * "Najomiljenije" na početnoj: istaknuti proizvodi (zvezdica u adminu),
+ * a dok ih nema, najprodavaniji iz svake kategorije.
+ *
+ * @return WC_Product[]
+ */
+function carevna_home_featured(): array {
+	$featured = wc_get_products(
+		array(
+			'featured' => true,
+			'limit'    => 8,
+			'status'   => 'publish',
+			'orderby'  => 'menu_order',
+		)
+	);
+	if ( count( $featured ) >= 4 ) {
+		return array_slice( $featured, 0, count( $featured ) >= 8 ? 8 : 4 );
+	}
+	$items = array();
+	foreach ( array( 'ogrlice', 'mindjuse', 'prstenje', 'narukvice' ) as $slug ) {
+		$found = wc_get_products(
+			array(
+				'category' => array( $slug ),
+				'limit'    => 1,
+				'status'   => 'publish',
+				'orderby'  => 'meta_value_num',
+				'meta_key' => 'total_sales', // phpcs:ignore WordPress.DB.SlowDBQuery
+				'order'    => 'DESC',
+			)
+		);
+		if ( $found ) {
+			$items[] = $found[0];
+		}
+	}
+	return $items;
+}

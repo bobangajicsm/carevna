@@ -8,25 +8,25 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Logo: znak + ćirilični naziv. Jedno mesto za izmenu kad se logo finalizuje.
+ * Logo "Царевна" (finalni rukopisni logo, SVG iz assets/img/logo.svg).
+ * Boja se zadaje u CSS-u (currentColor): akcent u headeru, svetla u footeru.
  *
  * @param string $context header|mobile|footer.
  */
 function carevna_logo( string $context = 'header' ): void {
-	$mark = array(
-		'header' => 26,
-		'mobile' => 20,
-		'footer' => 0,
+	$svg = sprintf(
+		'<svg class="logo__svg" viewBox="0 0 1051 360" aria-hidden="true" focusable="false"><use href="%s#logo"></use></svg><span class="screen-reader-text" lang="sr-Cyrl">Царевна</span>',
+		esc_url( CAREVNA_URI . '/assets/img/logo.svg?v=' . carevna_asset_version( 'assets/img/logo.svg' ) )
 	);
 	if ( 'footer' === $context ) {
-		echo '<span class="logo logo--footer" lang="sr-Cyrl">Царевна</span>';
+		echo '<span class="logo logo--footer">' . $svg . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		return;
 	}
 	printf(
-		'<a class="logo logo--%1$s" href="%2$s" aria-label="Carevna, početna" rel="home">%3$s<span class="logo__text" lang="sr-Cyrl">Царевна</span></a>',
+		'<a class="logo logo--%1$s" href="%2$s" aria-label="Carevna, početna" rel="home">%3$s</a>',
 		esc_attr( $context ),
 		esc_url( home_url( '/' ) ),
-		carevna_logo_mark( $mark[ $context ] ) // phpcs:ignore WordPress.Security.EscapeOutput
+		$svg // phpcs:ignore WordPress.Security.EscapeOutput
 	);
 }
 

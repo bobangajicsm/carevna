@@ -57,7 +57,7 @@ return array(
 			'name'  => 'Ogrlice',
 			'h1'    => 'Srebrne ogrlice',
 			'order' => 1,
-			'image' => '4605a5713056c9af4b6fffe5bbf114a4',
+			'image' => '179fd7b25695ecce266ac899a218297d',
 			'desc'  => 'Tanki lančići, privesci i ogrlice sa cirkonima od srebra 925. Za svaki dan ili kao poklon, stižu u kutijici, a plaćaš kuriru kad paket stigne.',
 			'guide' => '<h2>Srebrne ogrlice za svaki dan</h2>
 <p>Tanka srebrna ogrlica je komad koji ne skidaš. Ide uz belu majicu, uz džemper i uz haljinu za slavu. Ovde su odgovori na tri pitanja koja nam najčešće postavljate.</p>

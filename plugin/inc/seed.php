@@ -104,6 +104,20 @@ function carevna_setup_site(): array {
 		);
 	}
 	update_option( 'page_for_posts', $page_ids['blog'] );
+
+	// Statična početna strana (šablon front-page.php u temi).
+	$home = get_page_by_path( 'pocetna' );
+	$home_id = $home ? $home->ID : wp_insert_post(
+		array(
+			'post_title'  => 'Početna',
+			'post_name'   => 'pocetna',
+			'post_status' => 'publish',
+			'post_type'   => 'page',
+			'meta_input'  => array( '_carevna_setup' => 1 ),
+		)
+	);
+	update_option( 'show_on_front', 'page' );
+	update_option( 'page_on_front', $home_id );
 	$log[] = 'Strane: ' . implode( ', ', array_keys( $pages ) );
 
 	// Kategorije i atributi.
@@ -111,6 +125,10 @@ function carevna_setup_site(): array {
 
 	// Meniji.
 	$log = array_merge( $log, carevna_setup_menus( $page_ids ) );
+
+	if ( get_option( 'carevna_seed_images' ) ) {
+		carevna_seed_category_images();
+	}
 
 	flush_rewrite_rules();
 	return $log;
@@ -415,17 +433,28 @@ function carevna_seed_products(): array {
 		++$made;
 	}
 
-	// Slike kategorija.
-	foreach ( $data['categories'] as $slug => $cat ) {
-		$term = get_term_by( 'slug', $slug, 'product_cat' );
-		if ( $term && ! get_term_meta( $term->term_id, 'thumbnail_id', true ) ) {
-			update_term_meta( $term->term_id, 'thumbnail_id', carevna_seed_image_id( $cat['image'] ) );
-		}
-	}
+	carevna_seed_category_images();
 
 	wc_delete_product_transients();
 	$log[] = 'Proizvodi: ' . $made . ' novih';
 	return $log;
+}
+
+/**
+ * Slike kategorija iz placeholder seta. Ne dira sliku koju je neko ručno izabrao.
+ */
+function carevna_seed_category_images(): void {
+	foreach ( carevna_seed_data()['categories'] as $slug => $cat ) {
+		$term = get_term_by( 'slug', $slug, 'product_cat' );
+		if ( ! $term ) {
+			continue;
+		}
+		$current = (int) get_term_meta( $term->term_id, 'thumbnail_id', true );
+		$seed    = carevna_seed_image_id( $cat['image'] );
+		if ( $seed && ( ! $current || ( $current !== $seed && get_post_meta( $current, CAREVNA_PLACEHOLDER_META, true ) ) ) ) {
+			update_term_meta( $term->term_id, 'thumbnail_id', $seed );
+		}
+	}
 }
 
 /**
@@ -563,6 +592,7 @@ function carevna_tools_page() {
 	$button( 'products', 'Ubaci placeholder proizvode', 'button button-primary' );
 	$button( 'delete-products', 'Obriši placeholder proizvode', 'button button-link-delete' );
 	$button( 'delete-images', 'Obriši placeholder fotke', 'button button-link-delete' );
+	do_action( 'carevna_tools_after' );
 	echo '</div>';
 }
 
