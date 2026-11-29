@@ -1,0 +1,50 @@
+<?php
+/**
+ * CSS, JS i fontovi.
+ *
+ * @package carevna
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Verzija fajla po vremenu izmene, da keš uvek dobije novu verziju posle deploy-a.
+ */
+function carevna_asset_version( string $relative ): string {
+	$path = CAREVNA_DIR . '/' . $relative;
+	return file_exists( $path ) ? (string) filemtime( $path ) : CAREVNA_VERSION;
+}
+
+add_action(
+	'wp_enqueue_scripts',
+	static function () {
+		wp_enqueue_style( 'carevna-fonts', CAREVNA_URI . '/assets/css/fonts.css', array(), carevna_asset_version( 'assets/css/fonts.css' ) );
+		wp_enqueue_style( 'carevna', CAREVNA_URI . '/assets/css/main.css', array( 'carevna-fonts' ), carevna_asset_version( 'assets/css/main.css' ) );
+		wp_enqueue_script( 'carevna', CAREVNA_URI . '/assets/js/main.js', array(), carevna_asset_version( 'assets/js/main.js' ), array( 'strategy' => 'defer', 'in_footer' => true ) );
+
+		// Blok stilovi Woo-a ne trebaju (koristimo klasične šablone).
+		wp_dequeue_style( 'wc-blocks-style' );
+		wp_dequeue_style( 'wc-blocks-vendors-style' );
+		if ( ! is_singular( 'post' ) && ! is_page() ) {
+			wp_dequeue_style( 'wp-block-library' );
+			wp_dequeue_style( 'global-styles' );
+			wp_dequeue_style( 'classic-theme-styles' );
+		}
+	},
+	20
+);
+
+// Svoje stilove pišemo za ceo Woo, pa njegove ne učitavamo.
+add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
+
+// Fontovi koji se vide odmah: preload.
+add_action(
+	'wp_head',
+	static function () {
+		$fonts = array( 'poppins-latin-400-normal.woff2', 'playfair-display-latin-400-normal.woff2' );
+		foreach ( $fonts as $font ) {
+			printf( '<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' . "\n", esc_url( CAREVNA_URI . '/assets/fonts/' . $font ) );
+		}
+	},
+	1
+);

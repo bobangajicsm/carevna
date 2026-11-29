@@ -1,0 +1,189 @@
+<?php
+/**
+ * Filteri u kategoriji: vrsta, cena, dužina lanca / veličina, sortiranje.
+ * Koristi ugrađeno WooCommerce filtriranje (?filter_vrsta=..., ?min_price=..., ?orderby=...).
+ *
+ * @package carevna
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Atributi po kojima se filtrira, redom kako stoje u panelu.
+ */
+function carevna_filter_attributes(): array {
+	return array(
+		'vrsta'    => 'Vrsta',
+		'duzina'   => 'Dužina lanca',
+		'velicina' => 'Veličina',
+	);
+}
+
+/**
+ * Cenovni rasponi za brze izbore (mobilni panel).
+ */
+function carevna_price_ranges(): array {
+	return array(
+		'0-4000'    => 'Do 4.000 din',
+		'4000-6000' => '4.000–6.000 din',
+		'6000-'     => 'Preko 6.000 din',
+	);
+}
+
+/*
+ * Forma šalje filter_vrsta[]=a&filter_vrsta[]=b i price_range=0-4000.
+ * Woo očekuje filter_vrsta=a,b i min_price/max_price, pa to sređujemo pre nego što ga pročita.
+ */
+add_action(
+	'init',
+	static function () {
+		// phpcs:disable WordPress.Security.NonceVerification -- javni GET filteri.
+		foreach ( array_keys( carevna_filter_attributes() ) as $attr ) {
+			$key = 'filter_' . $attr;
+			if ( isset( $_GET[ $key ] ) && is_array( $_GET[ $key ] ) ) {
+				$values        = array_filter( array_map( 'sanitize_title', wp_unslash( $_GET[ $key ] ) ) );
+				$_GET[ $key ]  = implode( ',', $values );
+				if ( '' === $_GET[ $key ] ) {
+					unset( $_GET[ $key ] );
+				}
+			}
+			if ( ! empty( $_GET[ $key ] ) ) {
+				$_GET[ 'query_type_' . $attr ] = 'or';
+			}
+		}
+		if ( ! empty( $_GET['price_range'] ) ) {
+			$range = sanitize_text_field( wp_unslash( $_GET['price_range'] ) );
+			if ( preg_match( '/^(\d*)-(\d*)$/', $range, $m ) ) {
+				$_GET['min_price'] = $m[1];
+				$_GET['max_price'] = $m[2];
+			}
+		}
+		foreach ( array( 'min_price', 'max_price' ) as $key ) {
+			if ( isset( $_GET[ $key ] ) ) {
+				$clean = preg_replace( '/\D/', '', (string) wp_unslash( $_GET[ $key ] ) );
+				if ( '' === $clean ) {
+					unset( $_GET[ $key ] );
+				} else {
+					$_GET[ $key ] = $clean;
+				}
+			}
+		}
+		// phpcs:enable
+	},
+	1
+);
+
+/**
+ * ID-jevi proizvoda u trenutnoj kategoriji (bez filtera), za listu dostupnih vrednosti.
+ */
+function carevna_context_product_ids(): array {
+	static $ids = null;
+	if ( null !== $ids ) {
+		return $ids;
+	}
+	$args = array(
+		'status' => 'publish',
+		'limit'  => -1,
+		'return' => 'ids',
+	);
+	if ( is_product_category() ) {
+		$args['category'] = array( get_queried_object()->slug );
+	}
+	$ids = wc_get_products( $args );
+	return $ids;
+}
+
+/**
+ * Grupe filtera sa vrednostima koje postoje u ovoj kategoriji.
+ */
+function carevna_filter_groups(): array {
+	$ids = carevna_context_product_ids();
+	if ( ! $ids ) {
+		return array();
+	}
+	$chosen = WC_Query::get_layered_nav_chosen_attributes();
+	$groups = array();
+	foreach ( carevna_filter_attributes() as $attr => $label ) {
+		$taxonomy = wc_attribute_taxonomy_name( $attr );
+		if ( ! taxonomy_exists( $taxonomy ) ) {
+			continue;
+		}
+		$terms = wp_get_object_terms( $ids, $taxonomy, array( 'orderby' => 'term_order' ) );
+		if ( is_wp_error( $terms ) || ! $terms ) {
+			continue;
+		}
+		usort( $terms, static fn( $a, $b ) => (int) get_term_meta( $a->term_id, 'order', true ) <=> (int) get_term_meta( $b->term_id, 'order', true ) );
+		$selected          = $chosen[ $taxonomy ]['terms'] ?? array();
+		$groups[ $attr ] = array(
+			'label'    => $label,
+			'terms'    => $terms,
+			'selected' => $selected,
+		);
+	}
+	return $groups;
+}
+
+/**
+ * Broj aktivnih filtera (za oznaku na dugmetu).
+ */
+function carevna_active_filter_count(): int {
+	$count = 0;
+	foreach ( WC_Query::get_layered_nav_chosen_attributes() as $data ) {
+		$count += count( $data['terms'] );
+	}
+	// phpcs:ignore WordPress.Security.NonceVerification
+	if ( ! empty( $_GET['min_price'] ) || ! empty( $_GET['max_price'] ) ) {
+		++$count;
+	}
+	return $count;
+}
+
+/**
+ * Osnovni URL trenutne liste (kategorija ili prodavnica), bez filtera.
+ */
+function carevna_listing_base_url(): string {
+	if ( is_product_category() ) {
+		return get_term_link( get_queried_object() );
+	}
+	return get_permalink( wc_get_page_id( 'shop' ) );
+}
+
+/**
+ * Brzi filteri (čipovi) iznad grida.
+ */
+function carevna_quick_chips(): array {
+	// phpcs:disable WordPress.Security.NonceVerification
+	$base     = carevna_listing_base_url();
+	$orderby  = isset( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : '';
+	$keep     = $orderby ? array( 'orderby' => $orderby ) : array();
+	$vrsta    = isset( $_GET['filter_vrsta'] ) ? (string) wp_unslash( $_GET['filter_vrsta'] ) : '';
+	$max      = isset( $_GET['max_price'] ) ? (string) wp_unslash( $_GET['max_price'] ) : '';
+	$min      = isset( $_GET['min_price'] ) ? (string) wp_unslash( $_GET['min_price'] ) : '';
+	$has_attr = (bool) WC_Query::get_layered_nav_chosen_attributes();
+	// phpcs:enable
+
+	$all_label = is_product_category() ? 'Sve ' . mb_strtolower( get_queried_object()->name ) : 'Sve';
+	$chips     = array(
+		array(
+			'label'  => $all_label,
+			'url'    => add_query_arg( $keep, $base ),
+			'active' => ! $has_attr && '' === $max && '' === $min,
+		),
+	);
+	$groups = carevna_filter_groups();
+	if ( isset( $groups['vrsta'] ) ) {
+		foreach ( $groups['vrsta']['terms'] as $term ) {
+			$chips[] = array(
+				'label'  => $term->name,
+				'url'    => add_query_arg( array_merge( $keep, array( 'filter_vrsta' => $term->slug ) ), $base ),
+				'active' => $vrsta === $term->slug && '' === $max,
+			);
+		}
+	}
+	$chips[] = array(
+		'label'  => 'Do 4.000 din',
+		'url'    => add_query_arg( array_merge( $keep, array( 'max_price' => 4000 ) ), $base ),
+		'active' => '4000' === $max && '' === $min && ! $has_attr,
+	);
+	return $chips;
+}

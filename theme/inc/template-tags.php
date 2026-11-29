@@ -1,0 +1,158 @@
+<?php
+/**
+ * Delovi šablona koji se ponavljaju.
+ *
+ * @package carevna
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Logo: znak + ćirilični naziv. Jedno mesto za izmenu kad se logo finalizuje.
+ *
+ * @param string $context header|mobile|footer.
+ */
+function carevna_logo( string $context = 'header' ): void {
+	$mark = array(
+		'header' => 26,
+		'mobile' => 20,
+		'footer' => 0,
+	);
+	if ( 'footer' === $context ) {
+		echo '<span class="logo logo--footer" lang="sr-Cyrl">Царевна</span>';
+		return;
+	}
+	printf(
+		'<a class="logo logo--%1$s" href="%2$s" aria-label="Carevna, početna" rel="home">%3$s<span class="logo__text" lang="sr-Cyrl">Царевна</span></a>',
+		esc_attr( $context ),
+		esc_url( home_url( '/' ) ),
+		carevna_logo_mark( $mark[ $context ] ) // phpcs:ignore WordPress.Security.EscapeOutput
+	);
+}
+
+/**
+ * Broj stavki u korpi.
+ */
+function carevna_cart_count(): int {
+	return function_exists( 'WC' ) && WC()->cart ? (int) WC()->cart->get_cart_contents_count() : 0;
+}
+
+/**
+ * URL korpe.
+ */
+function carevna_cart_url(): string {
+	return function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/korpa/' );
+}
+
+/**
+ * URL strane po slug-u.
+ */
+function carevna_page_url( string $slug ): string {
+	$page = get_page_by_path( $slug );
+	return $page ? get_permalink( $page ) : home_url( '/' . $slug . '/' );
+}
+
+/**
+ * Meni sa rezervom ako lokacija nije podešena.
+ *
+ * @param string $location Lokacija menija.
+ * @param string $class    CSS klasa liste.
+ */
+function carevna_menu( string $location, string $class ): void {
+	if ( has_nav_menu( $location ) ) {
+		wp_nav_menu(
+			array(
+				'theme_location' => $location,
+				'container'      => false,
+				'menu_class'     => $class,
+				'depth'          => 1,
+				'fallback_cb'    => false,
+			)
+		);
+		return;
+	}
+	// Rezerva: kategorije proizvoda.
+	$terms = get_terms(
+		array(
+			'taxonomy'   => 'product_cat',
+			'hide_empty' => false,
+			'exclude'    => array( (int) get_option( 'default_product_cat' ) ),
+			'orderby'    => 'meta_value_num',
+			'meta_key'   => 'order', // phpcs:ignore WordPress.DB.SlowDBQuery
+		)
+	);
+	echo '<ul class="' . esc_attr( $class ) . '">';
+	if ( ! is_wp_error( $terms ) ) {
+		foreach ( $terms as $term ) {
+			printf( '<li class="menu-item"><a href="%s">%s</a></li>', esc_url( get_term_link( $term ) ), esc_html( $term->name ) );
+		}
+	}
+	echo '</ul>';
+}
+
+/**
+ * Putanja (breadcrumb).
+ */
+function carevna_breadcrumb(): void {
+	$items = array( array( 'Početna', home_url( '/' ) ) );
+
+	if ( function_exists( 'is_product_category' ) && is_product_category() ) {
+		$term      = get_queried_object();
+		$ancestors = array_reverse( get_ancestors( $term->term_id, 'product_cat' ) );
+		foreach ( $ancestors as $ancestor_id ) {
+			$ancestor = get_term( $ancestor_id, 'product_cat' );
+			$items[]  = array( $ancestor->name, get_term_link( $ancestor ) );
+		}
+		$items[] = array( $term->name, '' );
+	} elseif ( function_exists( 'is_product' ) && is_product() ) {
+		$terms = wc_get_product_terms( get_the_ID(), 'product_cat', array( 'orderby' => 'parent', 'order' => 'DESC' ) );
+		$terms = array_values( array_filter( $terms, static fn( $t ) => 'pokloni' !== $t->slug ) );
+		if ( $terms ) {
+			$items[] = array( $terms[0]->name, get_term_link( $terms[0] ) );
+		}
+		$items[] = array( get_the_title(), '' );
+	} elseif ( function_exists( 'is_shop' ) && is_shop() ) {
+		$items[] = array( carevna_shop_title(), '' );
+	} elseif ( is_singular() ) {
+		$items[] = array( get_the_title(), '' );
+	}
+
+	echo '<nav class="breadcrumb container" aria-label="Putanja"><ol>';
+	$last = count( $items ) - 1;
+	foreach ( $items as $i => $item ) {
+		if ( $i === $last ) {
+			printf( '<li aria-current="page">%s</li>', esc_html( $item[0] ) );
+		} else {
+			printf( '<li><a href="%s">%s</a></li><li class="breadcrumb__sep" aria-hidden="true">›</li>', esc_url( $item[1] ), esc_html( $item[0] ) );
+		}
+	}
+	echo '</ol></nav>';
+}
+
+/**
+ * Traka "Zašto kod nas" (4 straha kupca).
+ */
+function carevna_trust_strip(): void {
+	$items = array(
+		array( 'cash', 'Plaćanje pouzećem' ),
+		array( 'medal', 'Srebro 925 sa žigom' ),
+		array( 'return', 'Povrat 14 dana' ),
+		array( 'gift', 'Poklon kutijica gratis' ),
+	);
+	echo '<section class="trust" aria-label="Zašto kod nas"><div class="container trust__inner">';
+	foreach ( $items as $item ) {
+		printf( '<div class="trust__item">%s<span>%s</span></div>', carevna_icon( $item[0], 22, array( 'stroke' => 'var(--c-accent)' ) ), esc_html( $item[1] ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+	echo '</div></section>';
+}
+
+/**
+ * Naslov prodavnice (sve kategorije / Novo).
+ */
+function carevna_shop_title(): string {
+	// phpcs:ignore WordPress.Security.NonceVerification
+	if ( isset( $_GET['orderby'] ) && 'date' === $_GET['orderby'] ) {
+		return 'Novo';
+	}
+	return 'Sav nakit';
+}

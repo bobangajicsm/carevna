@@ -1,11 +1,12 @@
 <?php
 /**
  * Plugin Name: Carevna Core
- * Description: Srpska podešavanja za WooCommerce, IPS QR uplata i placeholder proizvodi za carevna.rs.
- * Version: 0.1.0
+ * Description: Srpska podešavanja za WooCommerce (latinica, din), bedž proizvoda, vodič za kategorije i placeholder proizvodi za carevna.rs.
+ * Version: 0.2.0
  * Author: 2M Web Studio
  * Requires at least: 6.6
  * Requires PHP: 8.1
+ * Requires Plugins: woocommerce
  * Text Domain: carevna-core
  *
  * @package carevna-core
@@ -13,5 +14,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CAREVNA_CORE_VERSION', '0.1.0' );
+define( 'CAREVNA_CORE_VERSION', '0.2.0' );
 define( 'CAREVNA_CORE_DIR', plugin_dir_path( __FILE__ ) );
+define( 'CAREVNA_CORE_URL', plugin_dir_url( __FILE__ ) );
+
+require_once CAREVNA_CORE_DIR . 'inc/helpers.php';
+require_once CAREVNA_CORE_DIR . 'inc/latinica.php';
+require_once CAREVNA_CORE_DIR . 'inc/woocommerce-sr.php';
+require_once CAREVNA_CORE_DIR . 'inc/admin-fields.php';
+require_once CAREVNA_CORE_DIR . 'inc/seed.php';
