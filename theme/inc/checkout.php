@@ -212,7 +212,7 @@ add_action(
 		if ( is_cart() ) {
 			wp_dequeue_script( 'wc-cart' );
 		}
-		if ( is_cart() || is_checkout() ) {
+		if ( is_cart() || is_checkout() || is_account_page() ) {
 			wp_enqueue_style( 'carevna-checkout', CAREVNA_URI . '/assets/css/checkout.css', array( 'carevna' ), carevna_asset_version( 'assets/css/checkout.css' ) );
 		}
 	},
@@ -249,5 +249,27 @@ add_filter(
 			return $message;
 		}
 		return trim( (string) preg_replace( '#<a [^>]*wc-forward[^>]*>.*?</a>#s', '', $message ) );
+	}
+);
+
+/* ===================== Moj nalog ===================== */
+
+// Nema digitalnih proizvoda, pa ni "Preuzimanja".
+add_filter(
+	'woocommerce_account_menu_items',
+	static function ( $items ) {
+		unset( $items['downloads'] );
+		return $items;
+	}
+);
+
+// Kupci kupuju bez naloga, pa im to kažemo odmah iznad prijave.
+add_action(
+	'woocommerce_before_customer_login_form',
+	static function () {
+		printf(
+			'<p class="account__note">Za kupovinu ti ne treba nalog. Ako imaš pitanje o porudžbini, <a href="%s">piši nam na Viber</a>.</p>',
+			esc_url( carevna_viber_url() )
+		);
 	}
 );

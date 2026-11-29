@@ -24,4 +24,6 @@ if ( class_exists( 'WooCommerce' ) ) {
 	require_once CAREVNA_DIR . '/inc/filters.php';
 	require_once CAREVNA_DIR . '/inc/product.php';
 	require_once CAREVNA_DIR . '/inc/checkout.php';
+	require_once CAREVNA_DIR . '/inc/wishlist.php';
+	require_once CAREVNA_DIR . '/inc/search.php';
 }

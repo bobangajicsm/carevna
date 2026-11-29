@@ -11,15 +11,23 @@ defined( 'ABSPATH' ) || exit;
 
 get_header();
 
-$carevna_term  = is_product_category() ? get_queried_object() : null;
-$carevna_title = $carevna_term ? ( get_term_meta( $carevna_term->term_id, 'carevna_h1', true ) ?: $carevna_term->name ) : carevna_shop_title();
-$carevna_intro = $carevna_term ? term_description( $carevna_term ) : '<p>Srebrni nakit za svaki dan i za poklon. Sve stiže u kutijici, a plaćaš kuriru kad paket stigne.</p>';
+$carevna_term   = is_product_category() ? get_queried_object() : null;
+$carevna_search = is_search() ? carevna_search_term() : '';
+$carevna_title  = $carevna_term ? ( get_term_meta( $carevna_term->term_id, 'carevna_h1', true ) ?: $carevna_term->name ) : carevna_shop_title();
+$carevna_intro  = $carevna_term ? term_description( $carevna_term ) : '<p>Srebrni nakit za svaki dan i za poklon. Sve stiže u kutijici, a plaćaš kuriru kad paket stigne.</p>';
+if ( is_search() ) {
+	$carevna_title = '' !== $carevna_search ? 'Pretraga: „' . $carevna_search . '“' : 'Pretraga';
+	$carevna_intro = '';
+}
 $carevna_guide = $carevna_term ? get_term_meta( $carevna_term->term_id, 'carevna_guide', true ) : '';
 $carevna_total = (int) wc_get_loop_prop( 'total' );
 $carevna_sort  = wc_get_loop_prop( 'is_search' ) ? 'relevance' : apply_filters( 'woocommerce_default_catalog_orderby', 'popularity' );
 // phpcs:ignore WordPress.Security.NonceVerification
 $carevna_orderby = isset( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : $carevna_sort;
 $carevna_options = apply_filters( 'woocommerce_catalog_orderby', array() );
+if ( is_search() ) {
+	$carevna_options = array( 'relevance' => 'Najbliže traženom' ) + $carevna_options;
+}
 $carevna_active  = carevna_active_filter_count();
 ?>
 <main id="main" class="site-main shop">
@@ -32,12 +40,14 @@ $carevna_active  = carevna_active_filter_count();
 				<span class="shop-bar__count"><?php echo esc_html( carevna_count_products( $carevna_total ) ); ?></span>
 			</div>
 			<div class="shop-bar__actions">
+				<?php if ( ! is_search() ) : ?>
 				<button type="button" class="shop-bar__btn shop-bar__btn--filter js-filter-open" aria-controls="filter-panel" aria-expanded="false">
 					<?php echo carevna_icon( 'filter' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Filteri
 					<?php if ( $carevna_active ) : ?>
 						<span class="shop-bar__badge"><?php echo (int) $carevna_active; ?></span>
 					<?php endif; ?>
 				</button>
+				<?php endif; ?>
 				<form class="shop-bar__btn shop-bar__sort" method="get">
 					<span class="shop-bar__sort-label"><span class="hide-mobile">Sortiraj: </span><strong><?php echo esc_html( $carevna_options[ $carevna_orderby ] ?? reset( $carevna_options ) ); ?></strong></span>
 					<?php echo carevna_icon( 'down', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
@@ -54,6 +64,17 @@ $carevna_active  = carevna_active_filter_count();
 		</div>
 	</div>
 
+	<?php if ( is_search() ) : ?>
+	<div class="container shop-intro shop-intro--search">
+		<form class="search-again" role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">
+			<label class="screen-reader-text" for="search-again">Pretraga</label>
+			<?php echo carevna_icon( 'search', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+			<input id="search-again" type="search" name="s" value="<?php echo esc_attr( $carevna_search ); ?>" placeholder="Šta tražiš? npr. ogrlica srce">
+			<input type="hidden" name="post_type" value="product">
+			<button type="submit" class="btn btn--dark btn--sm">Traži</button>
+		</form>
+	</div>
+	<?php else : ?>
 	<div class="container shop-intro">
 		<?php if ( $carevna_intro ) : ?>
 			<div class="shop-intro__text"><?php echo wp_kses_post( $carevna_intro ); ?></div>
@@ -64,6 +85,7 @@ $carevna_active  = carevna_active_filter_count();
 			<?php endforeach; ?>
 		</div>
 	</div>
+	<?php endif; ?>
 
 	<div class="container shop-results">
 		<?php woocommerce_output_all_notices(); ?>
@@ -77,6 +99,16 @@ $carevna_active  = carevna_active_filter_count();
 			woocommerce_product_loop_end();
 			get_template_part( 'template-parts/shop-pagination' );
 			?>
+		<?php elseif ( is_search() ) : ?>
+			<div class="shop-empty">
+				<p class="shop-empty__title">Nismo našli ništa za „<?php echo esc_html( $carevna_search ); ?>“.</p>
+				<p class="shop-empty__text">Probaj kraću reč, na primer „ogrlica“ ili „srce“, ili izaberi kategoriju.</p>
+				<div class="chips shop-empty__chips">
+					<?php foreach ( get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => true, 'parent' => 0, 'exclude' => array( (int) get_option( 'default_product_cat' ) ) ) ) as $carevna_cat ) : ?>
+						<a class="chip" href="<?php echo esc_url( get_term_link( $carevna_cat ) ); ?>"><?php echo esc_html( $carevna_cat->name ); ?></a>
+					<?php endforeach; ?>
+				</div>
+			</div>
 		<?php else : ?>
 			<div class="shop-empty">
 				<p class="shop-empty__title">Nema proizvoda za izabrane filtere.</p>

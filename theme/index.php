@@ -24,6 +24,35 @@ if ( function_exists( 'is_cart' ) && ( is_cart() || is_checkout() ) ) :
 	get_footer();
 	return;
 endif;
+
+// Moj nalog: prijava, porudžbine, adrese.
+if ( function_exists( 'is_account_page' ) && is_account_page() ) :
+	$carevna_endpoint = WC()->query->get_current_endpoint();
+	$carevna_sub      = $carevna_endpoint && is_user_logged_in() ? WC()->query->get_endpoint_title( $carevna_endpoint ) : '';
+	?>
+	<main id="main" class="site-main site-main--woo account">
+		<?php carevna_breadcrumb(); ?>
+		<div class="page-bar">
+			<div class="container page-bar__inner">
+				<h1 class="page-bar__h1"><?php echo is_user_logged_in() ? 'Moj nalog' : 'Prijava'; ?></h1>
+				<?php if ( $carevna_sub ) : ?>
+					<span class="page-bar__count"><?php echo esc_html( $carevna_sub ); ?></span>
+				<?php endif; ?>
+			</div>
+		</div>
+		<div class="container account__body">
+			<?php
+			while ( have_posts() ) :
+				the_post();
+				the_content();
+			endwhile;
+			?>
+		</div>
+	</main>
+	<?php
+	get_footer();
+	return;
+endif;
 ?>
 <main id="main" class="site-main">
 	<?php carevna_breadcrumb(); ?>

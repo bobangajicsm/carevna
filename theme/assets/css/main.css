@@ -546,6 +546,27 @@ p { margin: 0; }
 /* Prazno stanje */
 .shop-empty { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 64px 0; text-align: center; }
 .shop-empty__title { font-family: var(--f-serif); font-size: 26px; }
+.shop-empty__text { max-width: 460px; font-size: 14px; line-height: 1.7; color: var(--c-muted); }
+.shop-empty__chips { justify-content: center; }
+
+/* Polje za pretragu u strani (rezultati i 404) */
+.search-again {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	max-width: 620px;
+	padding: 6px 6px 6px 22px;
+	border: 1px solid var(--c-line-strong);
+	border-radius: var(--radius-pill);
+	background: var(--c-white);
+}
+.search-again:focus-within { border-color: var(--c-ink); }
+.search-again .icon { flex: none; color: var(--c-muted); }
+.search-again input[type="search"] { flex: 1; min-width: 0; height: 40px; border: 0; background: transparent; font-family: inherit; font-size: 15px; color: var(--c-ink); outline: none; }
+.search-again input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
+.shop-intro--search { padding-bottom: 28px; }
+.shop-bar__actions:has(> :only-child) { grid-template-columns: 1fr; }
 
 /* ---------- Paginacija ---------- */
 
@@ -726,6 +747,13 @@ p { margin: 0; }
 .price-inputs label { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--c-muted); }
 .price-inputs > span { padding-bottom: 12px; }
 
+/* ---------- Traka sa naslovom strane (korpa, omiljeno, nalog) ---------- */
+
+.page-bar { border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); }
+.page-bar__inner { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding-top: 18px; padding-bottom: 18px; }
+.page-bar__h1 { margin: 0; font-family: var(--f-serif); font-weight: 400; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.15; }
+.page-bar__count { font-size: 13px; color: var(--c-muted); }
+
 /* ---------- Woo obaveštenja ---------- */
 
 .woocommerce-notices-wrapper:empty { display: none; }
@@ -788,6 +816,11 @@ p { margin: 0; }
 	.breadcrumb { padding-top: 14px; padding-bottom: 0; font-size: 12px; }
 	.breadcrumb ol { gap: 4px; }
 
+	.page-bar { border: 0; }
+	.page-bar__inner { flex-wrap: nowrap; gap: 10px; padding-top: 18px; padding-bottom: 14px; }
+	.page-bar__h1 { font-size: 30px; }
+	.page-bar__count { font-size: 12px; }
+
 	/* Naslov iznad, a traka Filteri | Sortiranje zalepljena ispod headera */
 	.shop-bar, .shop-bar__inner { display: contents; }
 	.shop-bar__title { padding: 8px var(--gutter) 16px; gap: 10px; flex-wrap: nowrap; }
@@ -810,6 +843,7 @@ p { margin: 0; }
 
 	.shop-intro { gap: 14px; padding-top: 18px; padding-bottom: 4px; padding-inline: 0; }
 	.shop-intro__text { padding-inline: var(--gutter); font-size: 13px; line-height: 1.65; }
+	.shop-intro--search { padding-inline: var(--gutter); padding-bottom: 8px; }
 	.chips--scroll {
 		flex-wrap: nowrap;
 		gap: 8px;

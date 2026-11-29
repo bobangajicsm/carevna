@@ -2,10 +2,6 @@
 
 /* ---------- Zajedničko ---------- */
 
-.page-bar { border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); }
-.page-bar__inner { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding-top: 18px; padding-bottom: 18px; }
-.page-bar__h1 { margin: 0; font-family: var(--f-serif); font-weight: 400; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.15; }
-.page-bar__count { font-size: 13px; color: var(--c-muted); }
 
 .link-caps {
 	display: inline-flex;
@@ -492,10 +488,6 @@
 @media (max-width: 959px) {
 	.site-main--woo .breadcrumb { display: none; }
 
-	.page-bar { border: 0; }
-	.page-bar__inner { flex-wrap: nowrap; gap: 10px; padding-top: 18px; padding-bottom: 14px; }
-	.page-bar__h1 { font-size: 30px; }
-	.page-bar__count { font-size: 12px; }
 
 	/* Korpa */
 	.cart-layout { flex-direction: column; align-items: stretch; gap: 0; padding-top: 0; padding-bottom: 0; }
@@ -659,4 +651,144 @@
 	.thanks__summary .sum-total { display: flex; }
 	.thanks__summary .sum-total__value { font-size: 20px; }
 	.thanks__failed { padding-top: 24px; padding-bottom: 48px; }
+}
+
+/* ==========================================================================
+   Moj nalog
+   ========================================================================== */
+
+.account__body { padding-top: 40px; padding-bottom: 96px; }
+.account__body > .woocommerce { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px 56px; }
+.account__body > .woocommerce > .woocommerce-notices-wrapper { flex: 1 1 100%; }
+.account__note { flex: 1 1 100%; max-width: 520px; margin: 0; font-size: 14px; line-height: 1.7; color: var(--c-muted); }
+.account__body h2, .account__body h3 { margin: 0 0 16px; font-family: var(--f-serif); font-weight: 400; font-size: 26px; line-height: 1.2; }
+
+/* Forme: prijava, lozinka, podaci, adrese */
+.account__body form.woocommerce-form-login,
+.account__body form.woocommerce-form-register,
+.account__body form.woocommerce-ResetPassword,
+.account__body form.woocommerce-EditAccountForm,
+.account__body .woocommerce-address-fields {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	margin: 0;
+}
+/* Naslov strane je već "Prijava". */
+.account__body > .woocommerce > h2 { display: none; }
+.account__body > .woocommerce > form.woocommerce-form-login,
+.account__body > .woocommerce > form.woocommerce-ResetPassword,
+.account__body #customer_login > div { flex: 0 1 460px; padding: 32px; background: var(--c-sand); }
+.account__body #customer_login { display: flex; flex-wrap: wrap; gap: 24px; flex: 1 1 100%; }
+.account__body .form-row { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.account__body .form-row > label { font-size: 13px; font-weight: 500; }
+.account__body .form-row .required { color: inherit; text-decoration: none; border: 0; }
+.account__body .form-row .optional { font-weight: 400; color: var(--c-muted); }
+.account__body input.input-text,
+.account__body select,
+.account__body textarea {
+	width: 100%;
+	height: 52px;
+	padding: 0 22px;
+	border: 1px solid var(--c-line-strong);
+	border-radius: var(--radius-pill);
+	background: var(--c-white);
+	color: var(--c-ink);
+	font-family: inherit;
+	font-size: 15px;
+}
+.account__body textarea { height: auto; padding: 14px 22px; border-radius: 20px; }
+.account__body input.input-text:focus, .account__body select:focus, .account__body textarea:focus { border-color: var(--c-ink); outline: none; }
+.account__body .password-input { position: relative; display: block; }
+.account__body .show-password-input {
+	position: absolute;
+	top: 50%;
+	right: 14px;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--c-muted);
+	font-size: 0;
+	transform: translateY(-50%);
+	cursor: pointer;
+}
+.account__body .show-password-input::after { content: 'prikaži'; font-size: 11px; letter-spacing: .06em; }
+.account__body .show-password-input.display-password::after { content: 'sakrij'; }
+.account__body .woocommerce-form-login__rememberme { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.account__body input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--c-ink); }
+.account__body .lost_password { margin: 0; font-size: 13px; }
+.account__body .lost_password a { color: var(--c-muted); }
+.account__body fieldset { margin: 8px 0 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 16px; }
+.account__body legend { margin-bottom: 4px; font-family: var(--f-serif); font-size: 20px; }
+.account__body .clear { display: none; }
+
+.account__body .button,
+.account__body .woocommerce-button,
+.account__body button[type="submit"] {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	align-self: flex-start;
+	min-height: 52px;
+	padding: 0 28px;
+	border: 1px solid var(--c-ink);
+	border-radius: var(--radius-pill);
+	background: var(--c-ink);
+	color: var(--c-bg);
+	font-family: inherit;
+	font-size: 12px;
+	font-weight: 500;
+	letter-spacing: .14em;
+	text-transform: uppercase;
+	text-decoration: none;
+	cursor: pointer;
+}
+.account__body .button:hover, .account__body button[type="submit"]:hover { background: #3a3234; color: var(--c-bg); }
+.account__body .woocommerce-orders-table .button { min-height: 40px; padding: 0 18px; border-color: var(--c-ink); background: transparent; color: var(--c-ink); }
+
+/* Meni naloga */
+.woocommerce-MyAccount-navigation { flex: 0 0 240px; }
+.woocommerce-MyAccount-navigation ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--c-line); }
+.woocommerce-MyAccount-navigation li { border-bottom: 1px solid var(--c-line); }
+.woocommerce-MyAccount-navigation a { display: flex; align-items: center; min-height: 52px; font-size: 14px; text-decoration: none; }
+.woocommerce-MyAccount-navigation .is-active a { font-weight: 500; color: var(--c-accent); }
+.woocommerce-MyAccount-content { flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 16px; font-size: 15px; line-height: 1.7; }
+.woocommerce-MyAccount-content p { margin: 0; }
+.woocommerce-MyAccount-content mark { background: transparent; font-weight: 500; color: var(--c-ink); }
+
+/* Tabele (porudžbine, detalji porudžbine) */
+.account__body table.shop_table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.account__body table.shop_table th, .account__body table.shop_table td { padding: 14px 12px 14px 0; border-bottom: 1px solid var(--c-line); text-align: left; vertical-align: middle; }
+.account__body table.shop_table thead th { font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
+.account__body table.shop_table tfoot th { font-weight: 500; }
+.woocommerce-Addresses { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 24px; }
+.woocommerce-Address { padding: 24px; background: var(--c-sand); }
+.woocommerce-Address address { font-style: normal; line-height: 1.7; }
+.woocommerce-Address-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.woocommerce-Address-title h2 { font-size: 21px; margin: 0; }
+.woocommerce-Address-title .edit { font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+
+@media (max-width: 959px) {
+	.account .breadcrumb { display: none; }
+	.account__body { padding-top: 16px; padding-bottom: 48px; }
+	.account__body > .woocommerce { flex-direction: column; align-items: stretch; gap: 24px; }
+	.account__body > .woocommerce > form.woocommerce-form-login,
+	.account__body > .woocommerce > form.woocommerce-ResetPassword,
+	.account__body #customer_login > div { flex: none; padding: 24px 20px; }
+	.account__body input.input-text, .account__body select, .account__body textarea { font-size: 16px; }
+	.account__body .button, .account__body button[type="submit"] { align-self: stretch; min-height: 54px; }
+	.woocommerce-MyAccount-navigation { flex: none; }
+	.woocommerce-MyAccount-navigation ul { display: flex; gap: 8px; overflow-x: auto; border: 0; scrollbar-width: none; }
+	.woocommerce-MyAccount-navigation li { flex: none; border: 0; }
+	.woocommerce-MyAccount-navigation a { min-height: 40px; padding: 0 16px; border: 1px solid var(--c-line-strong); border-radius: var(--radius-pill); font-size: 13px; white-space: nowrap; }
+	.woocommerce-MyAccount-navigation .is-active a { border-color: var(--c-ink); background: var(--c-ink); color: var(--c-bg); }
+	.woocommerce-MyAccount-content { flex: none; }
+
+	/* Tabela kao kartice */
+	.account__body table.shop_table_responsive thead { display: none; }
+	.account__body table.shop_table_responsive tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--c-line); }
+	.account__body table.shop_table_responsive td { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border: 0; text-align: right; }
+	.account__body table.shop_table_responsive td::before { content: attr(data-title); font-weight: 500; text-align: left; }
 }

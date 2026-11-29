@@ -111,6 +111,8 @@ function carevna_breadcrumb(): void {
 			$items[] = array( $terms[0]->name, get_term_link( $terms[0] ) );
 		}
 		$items[] = array( get_the_title(), '' );
+	} elseif ( is_search() ) {
+		$items[] = array( 'Pretraga', '' );
 	} elseif ( function_exists( 'is_shop' ) && is_shop() ) {
 		$items[] = array( carevna_shop_title(), '' );
 	} elseif ( is_home() ) {

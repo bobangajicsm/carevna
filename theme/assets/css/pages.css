@@ -400,3 +400,42 @@ a.contact-card--dark:hover .contact-card__cta { color: var(--c-script-light); }
 	.post-shop > .container, .post-more > .container { padding-top: 44px; padding-bottom: 48px; }
 	.post-more .post-grid { margin-top: -16px; }
 }
+
+/* ==========================================================================
+   Omiljeno i 404
+   ========================================================================== */
+
+.wish-page__body { padding-top: 32px; padding-bottom: 96px; }
+.wish-page__note { margin: 0 0 28px; font-size: 13px; color: var(--c-muted); }
+.wish-page.is-loading .wish-page__body { min-height: 360px; }
+.wish-empty { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 460px; margin: 0 auto; padding: 48px 0 24px; text-align: center; }
+.wish-empty[hidden] { display: none; }
+.wish-empty .icon { color: var(--c-accent); }
+.wish-empty__title { margin: 0; font-family: var(--f-serif); font-size: 26px; }
+.wish-empty__text { margin: 0 0 6px; font-size: 14px; line-height: 1.7; color: var(--c-muted); }
+.wish-page__more { border-top: 1px solid var(--c-line); }
+.wish-page__more > .container, .not-found__more > .container { padding-top: 88px; padding-bottom: 96px; }
+.wish-page__more .section-head .script-label, .not-found__more .section-head .script-label { margin: 0 0 4px; }
+
+.not-found__head { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 72px; padding-bottom: 88px; text-align: center; }
+.not-found__head .script-label { margin: 0; }
+.not-found__title { margin: 0; font-family: var(--f-serif); font-weight: 400; font-size: clamp(38px, 4.4vw, 60px); line-height: 1.08; }
+.not-found__text { max-width: 520px; margin: 0 0 8px; font-size: 15px; line-height: 1.7; color: var(--c-muted); }
+.not-found__chips { justify-content: center; margin-top: 8px; }
+.not-found__home { margin-top: 4px; }
+.not-found__more { border-top: 1px solid var(--c-line); }
+
+@media (max-width: 959px) {
+	.wish-page .breadcrumb { display: none; }
+	.wish-page__body { padding-top: 8px; padding-bottom: 48px; }
+	.wish-page__note { margin-bottom: 20px; font-size: 12px; }
+	.wish-empty { padding-top: 24px; }
+	.wish-empty__title { font-size: 22px; }
+	.wish-empty .btn { align-self: stretch; min-height: 54px; }
+	.wish-page__more > .container, .not-found__more > .container { padding-top: 44px; padding-bottom: 48px; }
+
+	.not-found__head { gap: 12px; padding-top: 40px; padding-bottom: 48px; }
+	.not-found__head .script-label { font-size: 23px; }
+	.not-found__title { font-size: 34px; line-height: 1.1; }
+	.not-found__text { font-size: 14px; }
+}

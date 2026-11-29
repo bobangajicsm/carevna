@@ -183,8 +183,56 @@
 		if (i === -1) { list.push(id); } else { list.splice(i, 1); }
 		setWish(list);
 		paintWish();
+		document.dispatchEvent(new CustomEvent('carevna:wish', { detail: { id: id, on: i === -1 } }));
 	});
 	paintWish();
+
+	/* ---------- Strana Omiljeno ---------- */
+	var wishPage = $('.js-wish-page');
+	if (wishPage) {
+		var wishGrid = $('.js-wish-grid', wishPage);
+		var wishCount = $('.js-wish-count', wishPage);
+		var plural = function (n) {
+			var d = n % 10, h = n % 100;
+			if (d === 1 && h !== 11) { return n + ' komad'; }
+			if (d >= 2 && d <= 4 && (h < 12 || h > 14)) { return n + ' komada'; }
+			return n + ' komada';
+		};
+		var syncWishPage = function () {
+			var n = $$('.product-card', wishGrid).length;
+			wishCount.hidden = n === 0;
+			wishCount.textContent = plural(n);
+			$('.js-wish-empty', wishPage).hidden = n > 0;
+			var note = $('.wish-page__note', wishPage);
+			if (note) { note.hidden = n === 0; }
+			var more = $('.js-wish-more', wishPage);
+			if (more) { more.hidden = n > 0; }
+		};
+		var ids = getWish();
+		if (!ids.length) {
+			syncWishPage();
+		} else {
+			wishPage.classList.add('is-loading');
+			fetch(wishPage.dataset.endpoint + '?ids=' + encodeURIComponent(ids.join(',')), { credentials: 'same-origin' })
+				.then(function (r) { return r.json(); })
+				.then(function (data) {
+					wishGrid.innerHTML = data.html || '';
+					// Proizvodi kojih više nema (obrisani, nevidljivi) ispadaju sa liste.
+					if (Array.isArray(data.ids)) { setWish(ids.filter(function (x) { return data.ids.indexOf(String(x)) !== -1; })); }
+					paintWish(wishGrid);
+					syncWishPage();
+				})
+				.catch(syncWishPage)
+				.then(function () { wishPage.classList.remove('is-loading'); });
+		}
+		document.addEventListener('carevna:wish', function (e) {
+			if (e.detail.on) { return; }
+			var btn = wishGrid.querySelector('.js-wish[data-product="' + e.detail.id + '"]');
+			var card = btn ? btn.closest('li, .product-card') : null;
+			if (card) { card.remove(); }
+			syncWishPage();
+		});
+	}
 
 	/* ---------- Strana proizvoda ---------- */
 	var pdpForm = $('.js-pdp-form');
