@@ -10,6 +10,17 @@
 
 	function lock(on) { body.classList.toggle('is-locked', on); }
 
+	/* ---------- Broj u korpi iz kolačića (radi i na keširanoj strani) ---------- */
+	(function () {
+		var m = document.cookie.match(/(?:^|; )carevna_cart=(\d+)/);
+		var count = m ? Number(m[1]) : (document.cookie.indexOf('woocommerce_items_in_cart=') === -1 ? 0 : null);
+		if (count === null) { return; }
+		$$('.js-cart-count').forEach(function (el) {
+			el.textContent = count;
+			if (el.classList.contains('hdr-cart__badge')) { el.hidden = count === 0; }
+		});
+	})();
+
 	/* ---------- Mobilni meni ---------- */
 	var menu = $('#mobile-menu');
 	function openMenu() {

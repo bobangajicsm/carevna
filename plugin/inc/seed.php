@@ -142,6 +142,12 @@ function carevna_setup_site(): array {
 	// Mejlovi prodavnice.
 	$log = array_merge( $log, carevna_setup_emails() );
 
+	// Podnaslov sajta (u naslovu početne), ako nije upisan.
+	$tagline = trim( (string) get_option( 'blogdescription' ) );
+	if ( '' === $tagline || in_array( $tagline, array( 'Just another WordPress site', 'Још један WordPress сајт' ), true ) ) {
+		update_option( 'blogdescription', 'Srebrni nakit za svaki dan' );
+	}
+
 	flush_rewrite_rules();
 	return $log;
 }

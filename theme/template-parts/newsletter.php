@@ -28,7 +28,6 @@ $carevna_msg = function_exists( 'carevna_newsletter_message' ) ? carevna_newslet
 						<button type="submit" class="btn btn--dark">Prijavi me</button>
 					</div>
 					<input type="hidden" name="action" value="carevna_newsletter">
-					<?php wp_nonce_field( 'carevna_newsletter', '_carevna_nl' ); ?>
 					<label class="screen-reader-text" for="nl-website">Ostavi prazno</label>
 					<input id="nl-website" class="hp-field" type="text" name="website" tabindex="-1" autocomplete="off">
 				</form>

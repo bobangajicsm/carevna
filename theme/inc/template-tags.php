@@ -94,6 +94,24 @@ function carevna_menu( string $location, string $class ): void {
  * Putanja (breadcrumb).
  */
 function carevna_breadcrumb(): void {
+	$items = carevna_breadcrumb_items();
+
+	echo '<nav class="breadcrumb container" aria-label="Putanja"><ol>';
+	$last = count( $items ) - 1;
+	foreach ( $items as $i => $item ) {
+		if ( $i === $last ) {
+			printf( '<li aria-current="page">%s</li>', esc_html( $item[0] ) );
+		} else {
+			printf( '<li><a href="%s">%s</a></li><li class="breadcrumb__sep" aria-hidden="true">›</li>', esc_url( $item[1] ), esc_html( $item[0] ) );
+		}
+	}
+	echo '</ol></nav>';
+}
+
+/**
+ * Stavke putanje: [naziv, link] (poslednja bez linka). Koristi se i za BreadcrumbList schema.
+ */
+function carevna_breadcrumb_items(): array {
 	$items = array( array( 'Početna', home_url( '/' ) ) );
 
 	if ( function_exists( 'is_product_category' ) && is_product_category() ) {
@@ -126,17 +144,7 @@ function carevna_breadcrumb(): void {
 	} elseif ( is_singular() ) {
 		$items[] = array( get_the_title(), '' );
 	}
-
-	echo '<nav class="breadcrumb container" aria-label="Putanja"><ol>';
-	$last = count( $items ) - 1;
-	foreach ( $items as $i => $item ) {
-		if ( $i === $last ) {
-			printf( '<li aria-current="page">%s</li>', esc_html( $item[0] ) );
-		} else {
-			printf( '<li><a href="%s">%s</a></li><li class="breadcrumb__sep" aria-hidden="true">›</li>', esc_url( $item[1] ), esc_html( $item[0] ) );
-		}
-	}
-	echo '</ol></nav>';
+	return $items;
 }
 
 /**

@@ -42,6 +42,33 @@ add_action(
 	20
 );
 
+/*
+ * Brzina: Woo jQuery skripte trebaju samo korpi, naplati i nalogu.
+ * Na ostalim stranama (dodavanje u korpu, galerija, omiljeno) sve radi naš main.js.
+ */
+add_action(
+	'wp_enqueue_scripts',
+	static function () {
+		if ( ! function_exists( 'is_cart' ) ) {
+			return;
+		}
+		if ( is_cart() || is_checkout() ) {
+			// Država je skrivena (samo Srbija), pa ni select2 ne treba.
+			wp_dequeue_script( 'selectWoo' );
+			wp_dequeue_style( 'select2' );
+		}
+		if ( is_cart() || is_checkout() || is_account_page() ) {
+			return;
+		}
+		foreach ( array( 'wc-add-to-cart', 'woocommerce', 'jquery-blockui', 'js-cookie', 'wc-single-product', 'zoom', 'flexslider', 'photoswipe', 'photoswipe-ui-default', 'wc-cart-fragments' ) as $handle ) {
+			wp_dequeue_script( $handle );
+		}
+		wp_dequeue_style( 'photoswipe' );
+		wp_dequeue_style( 'photoswipe-default-skin' );
+	},
+	99
+);
+
 // Svoje stilove pišemo za ceo Woo, pa njegove ne učitavamo.
 add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' );
 

@@ -27,8 +27,7 @@ add_action(
 				),
 			)
 		);
-		add_theme_support( 'wc-product-gallery-zoom' );
-		add_theme_support( 'wc-product-gallery-lightbox' );
+		// Galerija proizvoda je naša (bez Woo zoom/lightbox skripti).
 
 		register_nav_menus(
 			array(

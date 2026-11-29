@@ -22,10 +22,7 @@ function carevna_newsletter_handle() {
 		wp_safe_redirect( add_query_arg( 'prijava', 'ok', $back ) . '#newsletter' );
 		exit;
 	}
-	if ( ! isset( $_POST['_carevna_nl'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['_carevna_nl'] ) ), 'carevna_newsletter' ) ) {
-		wp_safe_redirect( add_query_arg( 'prijava', 'greska', $back ) . '#newsletter' );
-		exit;
-	}
+	// Bez nonce-a: strana može biti keširana danima, pa bi nonce istekao. Od botova štiti skriveno polje.
 	$email = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
 	if ( ! is_email( $email ) ) {
 		wp_safe_redirect( add_query_arg( 'prijava', 'email', $back ) . '#newsletter' );

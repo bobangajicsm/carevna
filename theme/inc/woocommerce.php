@@ -47,6 +47,18 @@ function carevna_card_hover_image_id( WC_Product $product ): int {
 	return $gallery ? (int) $gallery[0] : 0;
 }
 
+/*
+ * Broj u korpi u kolačiću, da ga JS upiše i na keširanoj strani
+ * (keš čuva HTML sa "Korpa (0)" za sve posetioce).
+ */
+add_action(
+	'woocommerce_set_cart_cookies',
+	static function ( $set ) {
+		$count = $set && WC()->cart ? WC()->cart->get_cart_contents_count() : 0;
+		wc_setcookie( 'carevna_cart', (string) $count, $count ? time() + 2 * DAY_IN_SECONDS : time() - HOUR_IN_SECONDS );
+	}
+);
+
 // Broj u korpi se osvežava i posle AJAX dodavanja.
 add_filter(
 	'woocommerce_add_to_cart_fragments',
