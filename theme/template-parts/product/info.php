@@ -44,6 +44,7 @@ $accordion = array(
 	</div>
 
 	<form class="pdp-form js-pdp-form" action="<?php echo esc_url( $product->get_permalink() ); ?>" method="post" enctype="multipart/form-data"
+		data-name="<?php echo esc_attr( $product->get_name() ); ?>"
 		data-variations="<?php echo esc_attr( wp_json_encode( $map ) ); ?>"
 		data-hints="<?php echo esc_attr( wp_json_encode( $hints ) ); ?>">
 

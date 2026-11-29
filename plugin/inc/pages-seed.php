@@ -203,7 +203,7 @@ function carevna_pages_content(): array {
 				array( 'h2', 'Kome dajemo podatke' ),
 				array( 'p', 'Podatke za dostavu (ime, adresa, telefon, iznos za naplatu) dajemo kurirskoj službi koja dostavlja paket. Sajt i podaci se čuvaju kod pružaoca hosting usluga, koji ih obrađuje samo po našem nalogu. Podatke ne prodajemo i ne dajemo drugima za njihov marketing.' ),
 				array( 'h2', 'Kolačići' ),
-				array( 'p', 'Sajt koristi neophodne kolačiće da bi korpa i naplata radile. Omiljeni proizvodi se čuvaju samo u tvom pregledaču. Ako uvedemo kolačiće za analitiku ili oglase, pre toga ćemo te pitati za saglasnost i dopuniti ovu stranu.' ),
+				array( 'p', '[carevna_kolacici]' ),
 				array( 'h2', 'Koliko čuvamo podatke' ),
 				array( 'p', 'Podatke o porudžbini čuvamo dok traje rok za reklamaciju i koliko zahtevaju propisi o računovodstvu. Poruke iz kontakt forme čuvamo dok je potrebno da odgovorimo. Email za newsletter čuvamo dok se ne odjaviš.' ),
 				array( 'h2', 'Tvoja prava' ),
@@ -267,4 +267,26 @@ function carevna_seed_pages_content(): array {
 		$done[] = $slug;
 	}
 	return array( $done ? 'Tekstovi strana: ' . implode( ', ', $done ) : 'Tekstovi strana: sve strane već imaju tekst, nije menjano' );
+}
+
+/**
+ * Politika privatnosti: pasus o kolačićima postaje kratki kod koji prati uključene servise
+ * (za strane napravljene pre nego što je kod postojao).
+ */
+function carevna_update_privacy_cookies(): array {
+	$page = get_page_by_path( 'politika-privatnosti' );
+	if ( ! $page ) {
+		return array();
+	}
+	$old = 'Sajt koristi neophodne kolačiće da bi korpa i naplata radile. Omiljeni proizvodi se čuvaju samo u tvom pregledaču. Ako uvedemo kolačiće za analitiku ili oglase, pre toga ćemo te pitati za saglasnost i dopuniti ovu stranu.';
+	if ( false === strpos( (string) $page->post_content, $old ) ) {
+		return array();
+	}
+	wp_update_post(
+		array(
+			'ID'           => $page->ID,
+			'post_content' => str_replace( $old, '[carevna_kolacici]', (string) $page->post_content ),
+		)
+	);
+	return array( 'Politika privatnosti: pasus o kolačićima prati uključene servise' );
 }

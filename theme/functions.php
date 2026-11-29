@@ -19,6 +19,7 @@ require_once CAREVNA_DIR . '/inc/template-tags.php';
 require_once CAREVNA_DIR . '/inc/pages.php';
 require_once CAREVNA_DIR . '/inc/blog.php';
 require_once CAREVNA_DIR . '/inc/seo.php';
+require_once CAREVNA_DIR . '/inc/tracking.php';
 
 if ( class_exists( 'WooCommerce' ) ) {
 	require_once CAREVNA_DIR . '/inc/woocommerce.php';

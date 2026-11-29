@@ -38,6 +38,7 @@ else :
 			<span class="site-footer__legal">
 				<a href="<?php echo esc_url( carevna_page_url( 'uslovi-kupovine' ) ); ?>">Uslovi kupovine</a>
 				<a href="<?php echo esc_url( carevna_page_url( 'politika-privatnosti' ) ); ?>">Politika privatnosti</a>
+				<a href="#" class="js-consent-open" hidden>Podešavanja kolačića</a>
 				<span>Plaćanje pouzećem</span>
 			</span>
 		</div>

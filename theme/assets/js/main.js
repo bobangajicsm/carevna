@@ -302,7 +302,14 @@
 					}
 					buttons.forEach(function (b) { b.hidden = true; });
 					$$('.js-added').forEach(function (a) { a.hidden = false; });
-					document.body.dispatchEvent(new CustomEvent('carevna:added'));
+					var priceEl = $('.js-price');
+					var parentInput = pdpForm.querySelector('[name="product_id"]');
+					document.body.dispatchEvent(new CustomEvent('carevna:added', { detail: {
+						id: parentInput ? parentInput.value : productId,
+						variation: productId,
+						name: pdpForm.dataset.name || '',
+						value: priceEl ? Number(priceEl.textContent.replace(/[^\d]/g, '')) || 0 : 0
+					} }));
 				})
 				.catch(function () { pdpForm.submit(); });
 		};

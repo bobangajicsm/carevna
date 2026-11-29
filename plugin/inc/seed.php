@@ -138,6 +138,7 @@ function carevna_setup_site(): array {
 
 	// Tekstovi strana (samo prazne).
 	$log = array_merge( $log, carevna_seed_pages_content() );
+	$log = array_merge( $log, carevna_update_privacy_cookies() );
 
 	// Mejlovi prodavnice.
 	$log = array_merge( $log, carevna_setup_emails() );
@@ -608,6 +609,7 @@ function carevna_tools_page() {
 	if ( $log ) {
 		echo '<div class="notice notice-success"><p>' . wp_kses_post( implode( '<br>', (array) $log ) ) . '</p></div>';
 	}
+	do_action( 'carevna_tools_before' );
 	echo '<h2>Postavka sajta</h2><p>URL-ovi prodavnice, osnovne strane, meniji, kategorije i atributi. Može da se pokrene više puta.</p>';
 	$button( 'setup', 'Pokreni postavku', 'button button-primary' );
 	echo '<h2>Placeholder proizvodi</h2><p>Proizvodi i fotke iz dizajna, samo za izgled dok ne stignu pravi. Trenutno: <strong>' . (int) $count . '</strong>.</p>';

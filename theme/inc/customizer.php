@@ -20,6 +20,8 @@ function carevna_settings_fields(): array {
 		'hours'         => array( 'Radno vreme', '[Radno vreme]', 'text' ),
 		'instagram'     => array( 'Instagram URL', '', 'url' ),
 		'tiktok'        => array( 'TikTok URL', '', 'url' ),
+		'meta_pixel'    => array( 'Meta piksel ID (Facebook/Instagram oglasi, samo broj)', '', 'text' ),
+		'ga4'           => array( 'Google Analytics 4 ID (G-XXXXXXX)', '', 'text' ),
 		'biz_name'      => array( 'Naziv preduzetnika', '[Naziv preduzetnika]', 'text' ),
 		'biz_pib'       => array( 'PIB', '[PIB]', 'text' ),
 		'biz_mb'        => array( 'Matični broj', '[MB]', 'text' ),
