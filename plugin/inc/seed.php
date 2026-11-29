@@ -139,6 +139,9 @@ function carevna_setup_site(): array {
 	// Tekstovi strana (samo prazne).
 	$log = array_merge( $log, carevna_seed_pages_content() );
 
+	// Mejlovi prodavnice.
+	$log = array_merge( $log, carevna_setup_emails() );
+
 	flush_rewrite_rules();
 	return $log;
 }
