@@ -31,6 +31,60 @@
 	$$('.js-menu-open').forEach(function (b) { b.addEventListener('click', openMenu); });
 	$$('.js-menu-close').forEach(function (b) { b.addEventListener('click', closeMenu); });
 
+	/* ---------- Korpa: količina ---------- */
+	var cartForm = $('.js-cart-form');
+	if (cartForm) {
+		var cartTimer = null;
+		var submitCart = function () {
+			clearTimeout(cartTimer);
+			cartTimer = setTimeout(function () {
+				cartForm.classList.add('is-updating');
+				cartForm.submit();
+			}, 450);
+		};
+		$$('.js-qty', cartForm).forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var input = $('.js-qty-input', btn.parentNode);
+				if (!input) { return; }
+				var max = input.max ? Number(input.max) : Infinity;
+				var next = Math.min(max, Math.max(0, (Number(input.value) || 0) + Number(btn.dataset.step)));
+				input.value = next;
+				submitCart();
+			});
+		});
+		$$('.js-qty-input', cartForm).forEach(function (input) {
+			input.addEventListener('change', submitCart);
+		});
+	}
+
+	/* ---------- Naplata: poklon i sažetak ---------- */
+	$$('.js-gift-toggle').forEach(function (box) {
+		var panel = document.getElementById(box.getAttribute('aria-controls'));
+		var sync = function (focus) {
+			if (!panel) { return; }
+			panel.hidden = !box.checked;
+			box.setAttribute('aria-expanded', box.checked ? 'true' : 'false');
+			if (box.checked && focus) {
+				var area = $('textarea', panel);
+				if (area) { area.focus(); }
+			}
+		};
+		box.addEventListener('change', function () { sync(true); });
+		sync(false);
+	});
+
+	$$('.js-summary-toggle').forEach(function (btn) {
+		btn.addEventListener('click', function () {
+			var box = btn.closest('.js-co-summary');
+			if (!box) { return; }
+			var open = !box.classList.contains('is-open');
+			box.classList.toggle('is-open', open);
+			btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+			var label = $('.js-summary-label', btn);
+			if (label) { label.textContent = open ? 'Sakrij porudžbinu' : 'Prikaži porudžbinu'; }
+		});
+	});
+
 	/* ---------- Pretraga ---------- */
 	var search = $('#search-panel');
 	$$('.js-search-toggle').forEach(function (b) {

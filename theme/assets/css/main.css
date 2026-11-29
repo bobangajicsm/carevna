@@ -738,6 +738,7 @@ p { margin: 0; }
 	list-style: none;
 }
 .woocommerce-error { border-color: #B3261E; }
+.woocommerce-message:focus, .woocommerce-info:focus, .woocommerce-error:focus { outline: none; }
 .woocommerce-message .button, .woocommerce-info .button { float: right; font-weight: 500; }
 
 /* ---------- Generičke strane ---------- */

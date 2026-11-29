@@ -8,6 +8,22 @@
 defined( 'ABSPATH' ) || exit;
 
 get_header();
+
+// Korpa i naplata: ceo izgled je u Woo šablonima teme (woocommerce/cart, woocommerce/checkout).
+if ( function_exists( 'is_cart' ) && ( is_cart() || is_checkout() ) ) :
+	?>
+	<main id="main" class="site-main site-main--woo">
+		<?php
+		while ( have_posts() ) :
+			the_post();
+			the_content();
+		endwhile;
+		?>
+	</main>
+	<?php
+	get_footer();
+	return;
+endif;
 ?>
 <main id="main" class="site-main">
 	<?php carevna_breadcrumb(); ?>

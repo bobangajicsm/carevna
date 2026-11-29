@@ -6,7 +6,11 @@
  */
 
 defined( 'ABSPATH' ) || exit;
-?>
+
+if ( function_exists( 'carevna_is_checkout_flow' ) && carevna_is_checkout_flow() ) :
+	get_template_part( 'template-parts/checkout/footer' );
+else :
+	?>
 <footer class="site-footer">
 	<div class="container">
 		<div class="site-footer__grid">
@@ -35,6 +39,9 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 	</div>
 </footer>
-<?php wp_footer(); ?>
+	<?php
+endif;
+wp_footer();
+?>
 </body>
 </html>

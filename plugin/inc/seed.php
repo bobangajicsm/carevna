@@ -130,6 +130,9 @@ function carevna_setup_site(): array {
 		carevna_seed_category_images();
 	}
 
+	// Naplata, dostava i pouzeće.
+	$log = array_merge( $log, carevna_setup_store() );
+
 	flush_rewrite_rules();
 	return $log;
 }

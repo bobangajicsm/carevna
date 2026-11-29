@@ -57,7 +57,7 @@ add_action(
 	1
 );
 
-// Favicon: bordo Ц na crnoj podlozi (ako u Prilagodi nije izabrana druga ikonica sajta).
+// Favicon: belo Ц na crnoj podlozi (ako u Prilagodi nije izabrana druga ikonica sajta).
 add_action(
 	'wp_head',
 	static function () {

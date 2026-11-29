@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  */
 function carevna_settings_fields(): array {
 	return array(
-		'free_shipping' => array( 'Besplatna dostava od (din, samo broj)', '', 'text' ),
+		'delivery_time' => array( 'Rok isporuke (npr. 1–2 radna dana)', '1–2 radna dana', 'text' ),
 		'viber'         => array( 'Viber broj (npr. +38164...)', '', 'text' ),
 		'phone'         => array( 'Telefon za prikaz', '[Telefon]', 'text' ),
 		'email'         => array( 'Email', '[Email]', 'text' ),
@@ -38,11 +38,11 @@ function carevna_opt( string $key ): string {
 }
 
 /**
- * Iznos za besplatnu dostavu, formatiran ("6.000"), ili "[IZNOS]" dok nije upisan.
+ * Iznos za besplatnu dostavu ("6.000") iz Woo zone dostave, ili "[IZNOS]" dok nije podešen.
  */
 function carevna_free_shipping_label(): string {
-	$amount = (int) preg_replace( '/\D/', '', carevna_opt( 'free_shipping' ) );
-	return $amount ? number_format( $amount, 0, ',', '.' ) : '[IZNOS]';
+	$amount = function_exists( 'carevna_free_shipping_min' ) ? carevna_free_shipping_min() : 0.0;
+	return $amount > 0 ? number_format( $amount, 0, ',', '.' ) : '[IZNOS]';
 }
 
 /**

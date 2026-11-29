@@ -18,6 +18,12 @@ $carevna_count = carevna_cart_count();
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
 <a class="skip-link" href="#main">Preskoči na sadržaj</a>
+<?php
+if ( function_exists( 'carevna_is_checkout_flow' ) && carevna_is_checkout_flow() ) {
+	get_template_part( 'template-parts/checkout/header' );
+	return;
+}
+?>
 
 <div class="announce">
 	<div class="container announce__inner">
