@@ -32,6 +32,9 @@ function carevna_icon( string $name, int $size = 18, array $attr = array() ): st
 		'gift'     => '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11"/><path d="M12 9c-1.5-3-5-4-5.5-1.8C6 9 12 9 12 9zM12 9c1.5-3 5-4 5.5-1.8C18 9 12 9 12 9z"/>',
 		'truck'    => '<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>',
 		'plus'     => '<path d="M12 5v14M5 12h14"/>',
+		'mail'     => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6l8.5 7 8.5-7"/>',
+		'instagram' => '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1" fill="currentColor" stroke="none"/>',
+		'clock'    => '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
 		'minus'    => '<path d="M5 12h14"/>',
 	);
 	if ( ! isset( $paths[ $name ] ) ) {

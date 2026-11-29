@@ -25,3 +25,4 @@ require_once CAREVNA_CORE_DIR . 'inc/admin-fields.php';
 require_once CAREVNA_CORE_DIR . 'inc/checkout.php';
 require_once CAREVNA_CORE_DIR . 'inc/seed.php';
 require_once CAREVNA_CORE_DIR . 'inc/newsletter.php';
+require_once CAREVNA_CORE_DIR . 'inc/contact.php';
