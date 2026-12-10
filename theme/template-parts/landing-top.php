@@ -24,7 +24,7 @@ if ( ! empty( $carevna_config['image'] ) ) {
 }
 $carevna_collage = array();
 if ( ! $carevna_hero_img ) {
-	foreach ( array_slice( $carevna_products['best'] ?? array(), 0, 3 ) as $carevna_id ) {
+	foreach ( array_slice( $carevna_products['hero'] ?: ( $carevna_products['best'] ?? array() ), 0, 2 ) as $carevna_id ) {
 		$carevna_p = wc_get_product( $carevna_id );
 		if ( $carevna_p && $carevna_p->get_image_id() ) {
 			$carevna_collage[] = $carevna_p;
@@ -50,13 +50,9 @@ if ( ! $carevna_hero_img ) {
 			}
 			?>
 		</div>
-		<ul class="lp-hero__trust">
-			<li><?php echo carevna_icon( 'cash', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Plaćanje pouzećem</li>
-			<li><?php echo carevna_icon( 'gift', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Poklon kutijica</li>
-			<li><?php echo carevna_icon( 'return', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Povrat 14 dana</li>
-		</ul>
-		<?php if ( $args['intro'] ) : ?>
-			<div class="lp-hero__lead"><?php echo wp_kses_post( $args['intro'] ); ?></div>
+		<?php $carevna_lead = $carevna_config['lead'] ?? wp_strip_all_tags( (string) $args['intro'] ); ?>
+		<?php if ( $carevna_lead ) : ?>
+			<p class="lp-hero__lead"><?php echo esc_html( $carevna_lead ); ?></p>
 		<?php endif; ?>
 		<div class="lp-hero__actions">
 			<a class="btn btn--dark" href="#proizvodi"><?php echo esc_html( $carevna_is_gift ? 'Pogledaj sve poklone' : 'Pogledaj sve modele' ); ?> <span class="lp-hero__count">(<?php echo esc_html( number_format( $carevna_total, 0, ',', '.' ) ); ?>)</span></a>
