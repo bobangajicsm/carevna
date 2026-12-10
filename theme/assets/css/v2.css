@@ -466,3 +466,45 @@
 .pay-split { display: block; margin-top: 12px; padding: 12px 14px; font-size: 12.5px; }
 .pager__pages { flex-wrap: wrap; justify-content: center; }
 .pager__gap { min-width: 24px; text-align: center; color: var(--c-muted); }
+
+/* =========================================================
+   Ocene: forma "Oceni porudžbinu" i strana "Utisci kupaca"
+   ========================================================= */
+.rate-form { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
+.rate-block { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 22px; border: 1px solid var(--c-line); background: var(--c-bg); min-width: 0; }
+.rate-block--product { flex-direction: row; gap: 16px; }
+.rate-block__img { flex: none; align-self: flex-start; width: 72px; height: 90px; background: var(--c-sand); overflow: hidden; }
+.rate-block__img img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.rate-block__body { display: flex; flex-direction: column; gap: 10px; min-width: 0; flex: 1; }
+.rate-block__title { padding: 0; font-family: var(--f-serif); font-size: 19px; line-height: 1.3; }
+.rate-block__hint { font-size: 12.5px; color: var(--c-muted); }
+.rate-block__label { font-size: 12.5px; color: var(--c-muted); }
+.rate-block textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--c-line-strong, #D9CCC4); border-radius: 12px; background: var(--c-white, #fff); font: inherit; font-size: 14px; resize: vertical; }
+.rate-who { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rate-who label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--c-muted); }
+.rate-stars { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: 2px; }
+.rate-stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rate-stars label { font-size: 34px; line-height: 1; color: var(--c-line-strong, #D9CCC4); cursor: pointer; padding: 2px; transition: color .15s; }
+.rate-stars input:checked ~ label,
+.rate-stars label:hover,
+.rate-stars label:hover ~ label { color: var(--c-accent); }
+.rate-stars input:focus-visible + label { outline: 2px solid var(--c-ink); outline-offset: 2px; border-radius: 4px; }
+.rate-box { display: flex; flex-direction: column; gap: 10px; max-width: 640px; padding: 28px; background: var(--c-sand); }
+.rate-box__title { font-family: var(--f-serif); font-size: 24px; line-height: 1.2; }
+.rate-box .btn { align-self: flex-start; margin-top: 6px; }
+
+.shop-rating { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 8px 0 28px; }
+.shop-rating__avg { font-family: var(--f-serif); font-size: 56px; line-height: 1; }
+.shop-rating__stars { color: var(--c-accent); font-size: 22px; letter-spacing: 3px; }
+.shop-rating__count { flex-basis: 100%; font-size: 13px; color: var(--c-muted); }
+.shop-reviews { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.shop-review { margin: 0; display: flex; flex-direction: column; gap: 12px; padding: 24px; background: var(--c-sand); }
+.shop-review__stars { color: var(--c-accent); letter-spacing: 2px; }
+.shop-review__text { margin: 0; font-size: 15px; line-height: 1.7; }
+.shop-review__who { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--c-line); font-size: 12px; color: var(--c-muted); }
+.home-reviews__avg { margin-top: 8px; font-size: 14px; color: var(--c-muted); }
+.home-reviews__avg span { color: var(--c-accent); }
+@media (max-width: 959px) {
+	.rate-block { padding: 18px 16px; }
+	.rate-who { grid-template-columns: 1fr; }
+}
