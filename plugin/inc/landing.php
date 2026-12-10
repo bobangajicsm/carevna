@@ -17,7 +17,6 @@ const CAREVNA_LANDING_V = 2;
  * Podešavanja landing strana: slug kategorije => sadržaj.
  *
  * type    'shop' (vrsta nakita) ili 'gift' (pokloni: budžet, koraci, svi proizvodi na kraju)
- * eyebrow mali natpis iznad naslova
  * best    naslov reda sa najprodavanijim
  * picks   izbor po nameni: naslov, tekst, pravilo nad činjenicama proizvoda
  * with    "uz šta ide": druga kategorija, naslov, tekst
@@ -32,7 +31,6 @@ function carevna_landing_pages(): array {
 	return array(
 		'visece-mindjuse'   => array(
 			'type'    => 'shop',
-			'eyebrow' => 'za izlazak i za svaki dan',
 			'best'    => 'Najprodavanije viseće minđuše',
 			'picks'   => array(
 				array(
@@ -60,7 +58,6 @@ function carevna_landing_pages(): array {
 		),
 		'poklon-za-devojku' => array(
 			'type'    => 'gift',
-			'eyebrow' => 'za rođendan, godišnjicu ili bez povoda',
 			'image'   => 'pokloni',
 			'best'    => 'Ovo devojke najčešće dobiju',
 			// Lančić bez priveska se dobro prodaje, ali nije poklon koji se pokazuje prvi.
