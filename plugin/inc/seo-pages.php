@@ -19,8 +19,8 @@ function carevna_seo_rules(): array {
 	$has   = static fn( array $list, array $any ): bool => (bool) array_intersect( $list, $any );
 	$girl  = static fn( array $p ): bool => ! in_array( 'za-njega', $p['cats'], true ) && ! in_array( 'mindjuse-decije', $p['tags'], true );
 	return array(
-		'alke'                      => static fn( $p ) => in_array( 'mindjuse', $p['cats'], true ) && ( in_array( 'mindjuse-alke', $p['tags'], true ) || preg_match( '/\b(alk[ea]|karik)/u', $p['name'] ) ),
-		'visece-mindjuse'           => static fn( $p ) => in_array( 'mindjuse', $p['cats'], true ) && ( in_array( 'mindjuse-visece', $p['tags'], true ) || preg_match( '/\bvise[cć]/u', $p['name'] ) ),
+		'alke'                      => static fn( $p ) => in_array( 'mindjuse', $p['cats'], true ) && ( in_array( 'alke', $p['stil'], true ) || in_array( 'mindjuse-alke', $p['tags'], true ) || preg_match( '/\balk[ea]/u', $p['name'] ) ),
+		'visece-mindjuse'           => static fn( $p ) => in_array( 'mindjuse', $p['cats'], true ) && ( in_array( 'visece', $p['stil'], true ) || in_array( 'mindjuse-visece', $p['tags'], true ) || preg_match( '/\bvise[cć]/u', $p['name'] ) ),
 		'decije-mindjuse'           => static fn( $p ) => in_array( 'mindjuse', $p['cats'], true ) && ( in_array( 'mindjuse-decije', $p['tags'], true ) || preg_match( '/de[cč]ij|za bebe|za devoj[cč]ic/u', $p['name'] ) ),
 		'modni-nakit'               => static fn( $p ) => $has( $p['mats'], array( 'hirurski-celik', 'mesing' ) ),
 		'nakit-od-hirurskog-celika' => static fn( $p ) => in_array( 'hirurski-celik', $p['mats'], true ),
@@ -63,6 +63,7 @@ function carevna_seo_facts( WC_Product $product ): array {
 		'cats'  => $cats,
 		'mats'  => is_array( $mats ) ? $mats : array(),
 		'tags'  => array_map( 'strval', (array) $product->get_meta( '_carevna_izvor_oznake' ) ),
+		'stil'  => array_map( 'strval', (array) $product->get_meta( '_carevna_stil' ) ),
 		'name'  => mb_strtolower( $product->get_name() ),
 		'price' => (float) $product->get_price(),
 	);

@@ -240,6 +240,37 @@ function carevna_linea_tags( array $item ): array {
 }
 
 /**
+ * Stil minđuša iz Linea teksta: alke i/ili viseće. Linea ih deli po stilu samo kod srebra,
+ * pa za čelik i mesing čitamo opis ("Prečnik alke", "viseći privezak", ukupna dužina).
+ *
+ * @param array $item Proizvod iz Store API-ja.
+ * @return string[] Npr. ['alke', 'visece'].
+ */
+function carevna_linea_stil( array $item ): array {
+	$text = (string) ( $item['name'] ?? '' ) . ' ' . (string) ( $item['description'] ?? '' ) . ' ' . (string) ( $item['short_description'] ?? '' );
+	$text = mb_strtolower( preg_replace( '/\s+/u', ' ', html_entity_decode( wp_strip_all_tags( $text ), ENT_QUOTES, 'UTF-8' ) ) );
+	$tags = carevna_linea_tags( $item );
+	$cm   = static function ( string $label ) use ( $text ) {
+		if ( ! preg_match( '/' . $label . '[^:]{0,15}:\s*(\d+(?:[.,]\d+)?)\s*(mm|cm)/u', $text, $m ) ) {
+			return null;
+		}
+		$value = (float) str_replace( ',', '.', $m[1] );
+		return 'mm' === $m[2] ? $value / 10 : $value;
+	};
+	$stil = array();
+	if ( in_array( 'mindjuse-alke', $tags, true ) || preg_match( '/\balk(?:a|e|i|ica|ice|ici|icama)\b/u', $text ) ) {
+		$stil[] = 'alke';
+	}
+	$hoop   = $cm( 'pre[cč]nik alke' );
+	$length = $cm( '(?:visina cele min[dđ]u[sš]e|du[zž]ina min[dđ]u[sš]e|du[zž]ina)' );
+	if ( in_array( 'mindjuse-visece', $tags, true ) || false !== strpos( $text, 'viseć' )
+		|| ( null !== $length && $length >= 2.5 && ( null === $hoop || $length >= $hoop + 0.8 ) ) ) {
+		$stil[] = 'visece';
+	}
+	return $stil;
+}
+
+/**
  * Kategorije i materijali koji trebaju za uvoz (napravi ih ako ne postoje).
  */
 function carevna_linea_ensure_terms() {
@@ -347,6 +378,11 @@ function carevna_linea_upsert( array $item, int $product_id, array $state ): arr
 			$product->update_meta_data( '_carevna_izvor_oznake', carevna_linea_tags( $item ) );
 			$stats[] = 'oznake';
 		}
+		$stil = carevna_linea_stil( $item );
+		if ( (array) $product->get_meta( '_carevna_stil' ) !== $stil ) {
+			$product->update_meta_data( '_carevna_stil', $stil );
+			$stats[] = 'stil';
+		}
 		$old   = (float) $product->get_regular_price();
 		if ( $old > 0 && abs( $regular - $old ) / $old > 0.5 ) {
 			$note = sprintf( 'Cena bi se promenila sa %s na %s din (više od 50%%), nije upisana.', wc_format_decimal( $old, 0 ), wc_format_decimal( $regular, 0 ) );
@@ -413,6 +449,7 @@ function carevna_linea_upsert( array $item, int $product_id, array $state ): arr
 	$product->update_meta_data( '_carevna_izvor_naziv', sanitize_text_field( (string) $item['name'] ) );
 	$product->update_meta_data( '_carevna_izvor_slike', array_values( array_unique( $images ) ) );
 	$product->update_meta_data( '_carevna_izvor_oznake', carevna_linea_tags( $item ) );
+	$product->update_meta_data( '_carevna_stil', carevna_linea_stil( $item ) );
 	$product->update_meta_data( '_carevna_novo_od', time() );
 	$product_id = $product->save();
 	if ( function_exists( 'carevna_seo_assign' ) ) {
