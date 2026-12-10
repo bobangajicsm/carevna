@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CAREVNA_LANDING_V = 1;
+const CAREVNA_LANDING_V = 2;
 
 /**
  * Podešavanja landing strana: slug kategorije => sadržaj.
@@ -22,6 +22,7 @@ const CAREVNA_LANDING_V = 1;
  * picks   izbor po nameni: naslov, tekst, pravilo nad činjenicama proizvoda
  * with    "uz šta ide": druga kategorija, naslov, tekst
  * image   slug kategorije čija slika ide u hero (inače kolaž od 3 najprodavanija)
+ * best_rule (neobavezno) koji proizvodi smeju u red sa najprodavanijim
  */
 function carevna_landing_pages(): array {
 	$text  = static fn( array $p, string $re ): bool => (bool) preg_match( $re, $p['name'] . ' ' . $p['text'] );
@@ -62,6 +63,8 @@ function carevna_landing_pages(): array {
 			'eyebrow' => 'za rođendan, godišnjicu ili bez povoda',
 			'image'   => 'pokloni',
 			'best'    => 'Ovo devojke najčešće dobiju',
+			// Lančić bez priveska se dobro prodaje, ali nije poklon koji se pokazuje prvi.
+			'best_rule' => static fn( $p ) => ! in_array( 'lancici-bez-priveska', $p['tags'], true ),
 			'all'     => 'Svi pokloni za devojku',
 			'budgets' => array( 2000, 4000, 6000 ),
 			'picks'   => array(
@@ -211,13 +214,26 @@ function carevna_landing_products( WP_Term $term ): array {
 		return $facts[ $id ];
 	};
 
+	// Isti model u drugoj dužini ("Forzentina" i "Forzentina 40") prikazujemo samo jednom.
+	$models = array();
+	$model  = static fn( array $f ): string => trim( (string) preg_replace( '/\s+\d+(?:[.,]\d+)?\s*(?:cm|mm)?$/u', '', $f['name'] ) );
+	$take   = static function ( int $id, array $f, array &$list ) use ( &$used, &$models, $model ) {
+		$used[ $id ]           = true;
+		$models[ $model( $f ) ] = true;
+		$list[]                = $id;
+	};
+	$free = static function ( int $id, ?array $f ) use ( &$used, &$models, $model ): bool {
+		return $f && ! isset( $used[ $id ] ) && ! isset( $models[ $model( $f ) ] );
+	};
+
+	$best_rule = $config['best_rule'] ?? null;
 	foreach ( $ids as $id ) {
 		if ( count( $out['best'] ) >= 4 ) {
 			break;
 		}
-		if ( $fact( $id ) ) {
-			$out['best'][] = $id;
-			$used[ $id ]   = true;
+		$f = $fact( $id );
+		if ( $free( $id, $f ) && ( ! $best_rule || $best_rule( $f ) ) ) {
+			$take( $id, $f, $out['best'] );
 		}
 	}
 	foreach ( (array) ( $config['picks'] ?? array() ) as $i => $pick ) {
@@ -227,9 +243,8 @@ function carevna_landing_products( WP_Term $term ): array {
 				break;
 			}
 			$f = isset( $used[ $id ] ) ? null : $fact( $id );
-			if ( $f && $pick['rule']( $f ) ) {
-				$out['picks'][ $i ][] = $id;
-				$used[ $id ]          = true;
+			if ( $free( $id, $f ) && $pick['rule']( $f ) ) {
+				$take( $id, $f, $out['picks'][ $i ] );
 			}
 		}
 	}
@@ -241,8 +256,8 @@ function carevna_landing_products( WP_Term $term ): array {
 					break;
 				}
 				$f = isset( $used[ $id ] ) ? null : $fact( $id );
-				if ( $f && ! in_array( 'za-njega', $f['cats'], true ) ) {
-					$out['with'][] = $id;
+				if ( $free( $id, $f ) && ! in_array( 'za-njega', $f['cats'], true ) ) {
+					$take( $id, $f, $out['with'] );
 				}
 			}
 		}
