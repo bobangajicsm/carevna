@@ -29,7 +29,7 @@ if ( function_exists( 'carevna_is_checkout_flow' ) && carevna_is_checkout_flow()
 	<div class="container announce__inner">
 		<span>Plaćanje pouzećem</span>
 		<span class="announce__sep" aria-hidden="true">|</span>
-		<span class="announce__desktop">Besplatna dostava preko <?php echo esc_html( carevna_free_shipping_label() ); ?> din</span>
+		<span class="announce__desktop">Besplatna dostava od <?php echo esc_html( carevna_free_shipping_label() ); ?> din</span>
 		<span class="announce__sep announce__desktop" aria-hidden="true">|</span>
 		<span>Poklon pakovanje gratis</span>
 	</div>
