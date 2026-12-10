@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CAREVNA_LANDING_V = 4;
+const CAREVNA_LANDING_V = 5;
 
 /**
  * Podešavanja landing strana: slug kategorije => sadržaj.
@@ -28,8 +28,309 @@ function carevna_landing_pages(): array {
 	$text  = static fn( array $p, string $re ): bool => (bool) preg_match( $re, $p['name'] . ' ' . $p['text'] );
 	$stil  = static fn( array $p, string $flag ): bool => in_array( $flag, $p['stil'], true );
 	$cat   = static fn( array $p, string $slug ): bool => in_array( $slug, $p['cats'], true );
+	$mat   = static fn( array $p, string $slug ): bool => in_array( $slug, $p['mats'], true );
+	$tag   = static fn( array $p, string $slug ): bool => in_array( $slug, $p['tags'], true );
+	// Motivi: srpski opis, a Linea nazivi su često na engleskom.
+	$heart  = '/\bsrc[ea]\b|\bsrcem|\bsrcima|heart|\blove\b/u';
+	$clover = '/detelin|clover/u';
+	$star   = '/zvezd|\bstars?\b/u';
+	$zirc   = '/cirkon|zircon/u';
 
 	return array(
+
+		/* ---------- Minđuše ---------- */
+		'mindjuse'          => array(
+			'type'  => 'shop',
+			'lead'  => 'Alke, viseće i minđuše na šraf od hirurškog čelika, srebra 925 i zlata, za svaki dan i za izlazak.',
+			'best'  => 'Najprodavanije minđuše',
+			'picks' => array(
+				array(
+					'title' => 'Male alke za svaki dan',
+					'text'  => 'Stoje uz uvo, ne zapinju i nose se od jutra do večeri.',
+					'rule'  => static fn( $p ) => $stil( $p, 'alke' ) && ! $stil( $p, 'duge' ) && ! $stil( $p, 'visece' ),
+				),
+				array(
+					'title' => 'Viseće, za izlazak',
+					'text'  => 'Kad hoćeš da se vidi detalj: kapljice, cirkoni i duže minđuše.',
+					'rule'  => static fn( $p ) => $stil( $p, 'visece' ),
+				),
+				array(
+					'title' => 'Diskretne, na šraf',
+					'text'  => 'Mali sjaj na resici, za posao, školu i svaki dan.',
+					'rule'  => static fn( $p ) => $text( $p, '/na šraf|na sraf/u' ) && ! $stil( $p, 'visece' ) && ! $stil( $p, 'alke' ),
+				),
+				array(
+					'title' => 'Sa Swarovski kristalom',
+					'text'  => 'Srebro 925 i kristal koji hvata svetlo iz svakog ugla.',
+					'rule'  => static fn( $p ) => $stil( $p, 'kristal' ),
+				),
+			),
+			'with'  => array(
+				'cat'   => 'ogrlice',
+				'title' => 'Uz njih ide ogrlica',
+				'text'  => 'Ogrlica u istoj boji metala zaokruži ceo izgled.',
+				'link'  => 'Pogledaj sve ogrlice',
+			),
+		),
+		'alke'              => array(
+			'type'  => 'shop',
+			'lead'  => 'Alke koje ne skidaš: male uz uvo za svaki dan, veće za izlazak, glatke ili sa cirkonima.',
+			'best'  => 'Najprodavanije alke',
+			'picks' => array(
+				array(
+					'title' => 'Glatke, za svaki dan',
+					'text'  => 'Bez kamenčića i bez priveska. Idu uz sve, pa ih nosiš svaki dan.',
+					'rule'  => static fn( $p ) => ! $stil( $p, 'visece' ) && ! $text( $p, $zirc ) && ! $stil( $p, 'kristal' ),
+				),
+				array(
+					'title' => 'Sa cirkonima',
+					'text'  => 'Mali red cirkona daje sjaj, a alka ostaje diskretna.',
+					'rule'  => static fn( $p ) => $text( $p, $zirc ) && ! $stil( $p, 'visece' ),
+				),
+				array(
+					'title' => 'Alke sa priveskom',
+					'text'  => 'Alka sa malim srcem, kapljicom ili cirkonom koji visi. Za dane kad hoćeš malo više.',
+					'rule'  => static fn( $p ) => $stil( $p, 'visece' ),
+				),
+			),
+			'with'  => array(
+				'cat'   => 'narukvice',
+				'title' => 'Uz alke ide narukvica',
+				'text'  => 'Tanka narukvica u istoj boji, za ceo izgled bez mnogo truda.',
+				'link'  => 'Pogledaj sve narukvice',
+			),
+		),
+		'decije-mindjuse'   => array(
+			'type'  => 'shop',
+			'lead'  => 'Srebrne minđuše 925 za bebe i devojčice: male, lagane, sa srcem, cvetom ili cirkonom.',
+			'best'  => 'Najprodavanije dečije minđuše',
+			'picks' => array(
+				array(
+					'title' => 'Na kopču ili šraf',
+					'text'  => 'Zatvarač koji se ne otvara lako, pa minđuša ostaje na uvu i kad se dete igra.',
+					'rule'  => static fn( $p ) => $text( $p, '/kopč|kopc|šraf|sraf/u' ),
+				),
+				array(
+					'title' => 'Sa srcem, cvetom ili leptirom',
+					'text'  => 'Mali motivi koje devojčice vole da pokažu.',
+					'rule'  => static fn( $p ) => $text( $p, $heart ) || $text( $p, '/cvet|flower|leptir|butterfly/u' ),
+				),
+			),
+		),
+
+		/* ---------- Narukvice i ogrlice ---------- */
+		'narukvice'         => array(
+			'type'  => 'shop',
+			'lead'  => 'Narukvice od hirurškog čelika i srebra 925: tanke za svaki dan, sa srcem, detelinom ili cirkonima.',
+			'best'  => 'Najprodavanije narukvice',
+			'picks' => array(
+				array(
+					'title' => 'Sa srcem ili detelinom',
+					'text'  => 'Nežan motiv koji se nosi svaki dan, a najčešće se i poklanja.',
+					'rule'  => static fn( $p ) => $text( $p, $heart ) || $text( $p, $clover ),
+				),
+				array(
+					'title' => 'Tanke, lančić narukvice',
+					'text'  => 'Jedva se osete na ruci i lepo stoje uz sat ili još jednu narukvicu.',
+					'rule'  => static fn( $p ) => $text( $p, '/lančić|lancic|veriž|veriz/u' ) && ! $text( $p, $heart ) && ! $text( $p, $clover ),
+				),
+				array(
+					'title' => 'Sa cirkonima',
+					'text'  => 'Malo sjaja za izlazak, a dovoljno diskretno i za posao.',
+					'rule'  => static fn( $p ) => $text( $p, $zirc ),
+				),
+				array(
+					'title' => 'Od srebra 925',
+					'text'  => 'Za one koji vole pravo srebro. Lako se očisti mekom krpicom.',
+					'rule'  => static fn( $p ) => $mat( $p, 'srebro-925' ),
+				),
+			),
+			'with'  => array(
+				'cat'   => 'mindjuse',
+				'title' => 'Uz narukvicu idu minđuše',
+				'text'  => 'Male alke ili minđuše na šraf u istoj boji metala.',
+				'link'  => 'Pogledaj sve minđuše',
+			),
+		),
+		'ogrlice'           => array(
+			'type'  => 'shop',
+			'lead'  => 'Ogrlice i lančići od srebra 925 i hirurškog čelika, sa priveskom ili bez, za svaki dan i za poklon.',
+			'best'  => 'Najprodavanije ogrlice',
+			'picks' => array(
+				array(
+					'title' => 'Sa srcem',
+					'text'  => 'Klasika koja se nosi svaki dan i najčešće poklanja.',
+					'rule'  => static fn( $p ) => $text( $p, $heart ),
+				),
+				array(
+					'title' => 'Sa detelinom ili zvezdom',
+					'text'  => 'Mali privezak za sreću, uz majicu i uz haljinu.',
+					'rule'  => static fn( $p ) => $text( $p, $clover ) || $text( $p, $star ),
+				),
+				array(
+					'title' => 'Sa cirkonom',
+					'text'  => 'Jedan kamen na tankom lančiću. Diskretno, a vidi se.',
+					'rule'  => static fn( $p ) => $text( $p, $zirc ),
+				),
+				array(
+					'title' => 'Lančići bez priveska',
+					'text'  => 'Sam lančić, za slaganje sa drugim ogrlicama ili za tvoj privezak.',
+					'rule'  => static fn( $p ) => $tag( $p, 'lancici-bez-priveska' ),
+				),
+			),
+			'with'  => array(
+				'cat'   => 'mindjuse',
+				'title' => 'Uz ogrlicu idu minđuše',
+				'text'  => 'Male minđuše u istoj boji metala, da ogrlica ostane u prvom planu.',
+				'link'  => 'Pogledaj sve minđuše',
+			),
+		),
+
+		/* ---------- Srebro ---------- */
+		'srebrne-mindjuse'  => array(
+			'type'  => 'shop',
+			'lead'  => 'Minđuše od srebra 925: male za svaki dan, viseće za izlazak i modeli sa Swarovski kristalima.',
+			'best'  => 'Najprodavanije srebrne minđuše',
+			'picks' => array(
+				array(
+					'title' => 'Male, za svaki dan',
+					'text'  => 'Na šraf, na kopču ili male alke. Ne smetaju ni uz kapu ni uz telefon.',
+					'rule'  => static fn( $p ) => ! $stil( $p, 'visece' ) && ! $stil( $p, 'kristal' ) && ( $stil( $p, 'alke' ) || $stil( $p, 'kratke' ) || $text( $p, '/šraf|sraf|kopč|kopc/u' ) ),
+				),
+				array(
+					'title' => 'Viseće',
+					'text'  => 'Za izlaske i slavlja, a ne preteške za ceo dan.',
+					'rule'  => static fn( $p ) => $stil( $p, 'visece' ) && ! $stil( $p, 'kristal' ),
+				),
+				array(
+					'title' => 'Sa Swarovski kristalom',
+					'text'  => 'Kristal u boji koji menja sjaj na svetlu.',
+					'rule'  => static fn( $p ) => $stil( $p, 'kristal' ),
+				),
+				array(
+					'title' => 'Sa srcem ili detelinom',
+					'text'  => 'Mali motiv koji se lepo slaže sa istom ogrlicom.',
+					'rule'  => static fn( $p ) => $text( $p, $heart ) || $text( $p, $clover ),
+				),
+			),
+			'with'  => array(
+				'cat'   => 'srebrni-lancici',
+				'title' => 'Uz njih ide srebrni lančić',
+				'text'  => 'Srebro uz srebro: lančić sa malim priveskom zaokruži izgled.',
+				'link'  => 'Pogledaj srebrne lančiće',
+			),
+		),
+		'srebrni-lancici'   => array(
+			'type'  => 'shop',
+			'lead'  => 'Lančići i ogrlice od srebra 925, tanki za svaki dan ili sa priveskom: srce, detelina, zvezda, cirkon.',
+			'best'  => 'Najprodavaniji srebrni lančići',
+			'all'   => 'Svi srebrni lančići i ogrlice',
+			'picks' => array(
+				array(
+					'title' => 'Sa srcem',
+					'text'  => 'Najčešći poklon među srebrnim lančićima, i s razlogom.',
+					'rule'  => static fn( $p ) => $text( $p, $heart ),
+				),
+				array(
+					'title' => 'Sa detelinom ili zvezdom',
+					'text'  => 'Mali privezak za sreću, za svaki dan.',
+					'rule'  => static fn( $p ) => $text( $p, $clover ) || $text( $p, $star ),
+				),
+				array(
+					'title' => 'Sa cirkonom',
+					'text'  => 'Jedan cirkon na tankom lančiću, sjaj bez preterivanja.',
+					'rule'  => static fn( $p ) => $text( $p, $zirc ),
+				),
+				array(
+					'title' => 'Bez priveska',
+					'text'  => 'Tanak srebrni lančić, sam ili uz tvoj privezak.',
+					'rule'  => static fn( $p ) => $tag( $p, 'lancici-bez-priveska' ),
+				),
+			),
+			'with'  => array(
+				'cat'   => 'srebrne-mindjuse',
+				'title' => 'Uz lančić idu srebrne minđuše',
+				'text'  => 'Male srebrne minđuše, iste boje i sjaja.',
+				'link'  => 'Pogledaj srebrne minđuše',
+			),
+		),
+
+		/* ---------- Čelik i muški nakit ---------- */
+		'nakit-od-hirurskog-celika' => array(
+			'type'  => 'shop',
+			'lead'  => 'Nakit od hirurškog čelika koji ne tamni: minđuše, narukvice i ogrlice u zlatnoj i srebrnoj boji.',
+			'best'  => 'Najprodavaniji nakit od hirurškog čelika',
+			'all'   => 'Sav nakit od hirurškog čelika',
+			'picks' => array(
+				array(
+					'title' => 'Minđuše',
+					'text'  => 'Alke i viseće minđuše od čelika, mnoge sa pozlatom od 18 karata.',
+					'rule'  => static fn( $p ) => $cat( $p, 'mindjuse' ),
+				),
+				array(
+					'title' => 'Narukvice',
+					'text'  => 'Narukvice koje možeš da nosiš svaki dan, uz sat ili same.',
+					'rule'  => static fn( $p ) => $cat( $p, 'narukvice' ),
+				),
+				array(
+					'title' => 'Ogrlice i lančići',
+					'text'  => 'Lančići sa priveskom i bez, u zlatnoj i srebrnoj boji.',
+					'rule'  => static fn( $p ) => $cat( $p, 'ogrlice' ),
+				),
+			),
+		),
+		'za-njega'          => array(
+			'type'  => 'shop',
+			'lead'  => 'Muški nakit od srebra 925 i hirurškog čelika: lančići i narukvice koje se nose svaki dan.',
+			'best'  => 'Najprodavaniji muški nakit',
+			'all'   => 'Sav muški nakit',
+			'picks' => array(
+				array(
+					'title' => 'Lančići',
+					'text'  => 'Deblji lančići od srebra i čelika, sami ili uz privezak.',
+					'rule'  => static fn( $p ) => $cat( $p, 'ogrlice' ),
+				),
+				array(
+					'title' => 'Narukvice',
+					'text'  => 'Narukvice koje stoje uz sat i uz košulju.',
+					'rule'  => static fn( $p ) => $cat( $p, 'narukvice' ),
+				),
+			),
+		),
+
+		/* ---------- Pokloni ---------- */
+		'poklon-za-mamu'    => array(
+			'type'    => 'gift',
+			'lead'    => 'Srebrni i zlatni nakit i setovi za mamin rođendan, 8. mart ili bez povoda, spakovani u poklon kutijicu.',
+			'best'    => 'Ovo mame najčešće dobiju',
+			'all'     => 'Svi pokloni za mamu',
+			'budgets' => array( 3000, 5000, 8000 ),
+			'best_rule' => static fn( $p ) => ! in_array( 'lancici-bez-priveska', $p['tags'], true ),
+			'picks'   => array(
+				array(
+					'title' => 'Srebrna ogrlica sa priveskom',
+					'text'  => 'Nosi je svaki dan i uz sve, od posla do slave.',
+					'rule'  => static fn( $p ) => $cat( $p, 'ogrlice' ) && ( $text( $p, $heart ) || $text( $p, $clover ) || $text( $p, $zirc ) ),
+				),
+				array(
+					'title' => 'Set: ogrlica i minđuše',
+					'text'  => 'Sve se slaže, a izgleda kao pažljivo biran poklon.',
+					'rule'  => static fn( $p ) => $cat( $p, 'setovi' ),
+				),
+				array(
+					'title' => 'Minđuše sa Swarovski kristalom',
+					'text'  => 'Kristal u boji koji ide i uz elegantnu i uz običnu garderobu.',
+					'rule'  => static fn( $p ) => $cat( $p, 'mindjuse' ) && $stil( $p, 'kristal' ),
+				),
+				array(
+					'title' => 'Za posebnu priliku: zlato',
+					'text'  => 'Minđuše i narukvice od zlata 585, za godišnjicu ili okrugli rođendan.',
+					'rule'  => static fn( $p ) => $mat( $p, 'zlato' ),
+				),
+			),
+		),
+
+		/* ---------- Probne strane (prve dve) ---------- */
 		'visece-mindjuse'   => array(
 			'type'    => 'shop',
 			'lead'    => 'Kratke kapljice za svaki dan i duge minđuše za izlazak, od čelika, srebra 925 i mesinga.',
@@ -223,8 +524,10 @@ function carevna_landing_products( WP_Term $term ): array {
 		$models[ $model( $f ) ] = true;
 		$list[]                = $id;
 	};
-	$free = static function ( int $id, ?array $f ) use ( &$used, &$models, $model ): bool {
-		return $f && ! isset( $used[ $id ] ) && ! isset( $models[ $model( $f ) ] );
+	$men  = 'za-njega' === $term->slug;
+	$free = static function ( int $id, ?array $f ) use ( &$used, &$models, $model, $men ): bool {
+		// Muški nakit se ne prikazuje na ženskim stranama (u listi ostaje, ali bez prioriteta).
+		return $f && ! isset( $used[ $id ] ) && ! isset( $models[ $model( $f ) ] ) && ( $men || ! in_array( 'za-njega', $f['cats'], true ) );
 	};
 
 	$best_rule = $config['best_rule'] ?? null;
