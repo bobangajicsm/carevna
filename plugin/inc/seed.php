@@ -244,7 +244,7 @@ function carevna_setup_menus( array $page_ids ): array {
 				array( 'cat', 'Minđuše', $cat( 'mindjuse' ) ),
 				array( 'cat', 'Narukvice', $cat( 'narukvice' ) ),
 				array( 'cat', 'Prstenje', $cat( 'prstenje' ) ),
-				array( 'custom', 'Hirurški čelik', carevna_steel_url() ),
+				array( 'custom', 'Modni nakit', carevna_steel_url() ),
 				array( 'custom', 'Srebro', add_query_arg( 'filter_materijal', 'srebro-925', $shop_url ) ),
 				array( 'custom', 'Zlato', add_query_arg( 'filter_materijal', 'zlato', $shop_url ) ),
 				array( 'cat', 'Za njega', $cat( 'za-njega' ) ),
@@ -655,14 +655,14 @@ add_action(
 );
 
 /**
- * Strana „Hirurški čelik“: čelik i mesing zajedno, kao Lineine kolekcije modnog nakita.
+ * Strana „Modni nakit“: čelik i mesing zajedno, kao Lineine kolekcije modnog nakita.
  */
 function carevna_steel_url(): string {
 	return add_query_arg( 'filter_materijal', 'hirurski-celik,mesing', get_permalink( wc_get_page_id( 'shop' ) ) );
 }
 
 /*
- * Glavni meni: „Hirurški čelik“ (čelik i mesing) umesto „Pokloni“, ispred Srebra.
+ * Glavni meni: „Modni nakit“ (čelik i mesing) umesto „Pokloni“, ispred Srebra.
  * Pokloni ostaju kao kategorija i u footeru.
  */
 add_action(
@@ -683,7 +683,7 @@ add_action(
 			if ( 'Pokloni' === $item->title ) {
 				$gift = $item;
 			}
-			if ( 'Hirurški čelik' === $item->title ) {
+			if ( in_array( $item->title, array( 'Hirurški čelik', 'Modni nakit' ), true ) ) {
 				return;
 			}
 			if ( 'Srebro' === $item->title ) {
@@ -704,7 +704,7 @@ add_action(
 			$menu->term_id,
 			0,
 			array(
-				'menu-item-title'    => 'Hirurški čelik',
+				'menu-item-title'    => 'Modni nakit',
 				'menu-item-url'      => carevna_steel_url(),
 				'menu-item-type'     => 'custom',
 				'menu-item-status'   => 'publish',
@@ -712,6 +712,29 @@ add_action(
 			)
 		);
 	}
+);
+
+/*
+ * Stavka „Hirurški čelik“ u glavnom meniju se zove „Modni nakit“ (kao kod Linee).
+ */
+add_action(
+	'admin_init',
+	static function () {
+		if ( (int) get_option( 'carevna_menu_name_v' ) >= 1 || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		update_option( 'carevna_menu_name_v', 1 );
+		$menu = wp_get_nav_menu_object( 'Glavni meni' );
+		if ( ! $menu ) {
+			return;
+		}
+		foreach ( (array) wp_get_nav_menu_items( $menu->term_id ) as $item ) {
+			if ( 'Hirurški čelik' === $item->title && false !== strpos( rawurldecode( (string) $item->url ), 'hirurski-celik,mesing' ) ) {
+				wp_update_post( array( 'ID' => $item->ID, 'post_title' => 'Modni nakit' ) );
+			}
+		}
+	},
+	20
 );
 
 /*

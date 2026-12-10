@@ -183,7 +183,7 @@ function carevna_shop_material(): string {
  */
 function carevna_shop_intro(): string {
 	$intros = array(
-		'hirurski-celik,mesing' => 'Nakit od hirurškog čelika i mesinga sa pozlatom, iz kolekcija za svaki dan i za poklon. Kod svakog komada piše od čega je napravljen. Stiže u poklon kutijici, a plaćaš kuriru kad paket stigne.',
+		'hirurski-celik,mesing' => 'Modni nakit od hirurškog čelika i mesinga sa pozlatom, iz kolekcija za svaki dan i za poklon. Kod svakog komada piše od čega je napravljen. Stiže u poklon kutijici, a plaćaš kuriru kad paket stigne.',
 		'hirurski-celik'        => 'Nakit od hirurškog čelika za svaki dan i za poklon. Stiže u poklon kutijici, a plaćaš kuriru kad paket stigne.',
 		'mesing'                => 'Nakit od mesinga sa pozlatom, za svaki dan i za poklon. Stiže u poklon kutijici, a plaćaš kuriru kad paket stigne.',
 	);
@@ -201,7 +201,7 @@ function carevna_shop_title(): string {
 		'zlato'                 => 'Zlatni nakit',
 		'hirurski-celik'        => 'Nakit od hirurškog čelika',
 		'mesing'                => 'Nakit od mesinga',
-		'hirurski-celik,mesing' => 'Hirurški čelik i mesing',
+		'hirurski-celik,mesing' => 'Modni nakit',
 	);
 	$mat = carevna_shop_material();
 	if ( isset( $titles[ $mat ] ) ) {
