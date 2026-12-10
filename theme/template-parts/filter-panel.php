@@ -41,6 +41,20 @@ $carevna_options = apply_filters( 'woocommerce_catalog_orderby', array() );
 				</fieldset>
 			<?php endforeach; ?>
 
+			<?php if ( carevna_context_has_men() ) : ?>
+				<fieldset class="filter-group">
+					<legend class="filter-group__title">Za koga</legend>
+					<div class="filter-group__options filter-group__options--chips-only">
+						<?php foreach ( array( '' => 'Sve', 'nju' => 'Za nju', 'njega' => 'Za njega' ) as $carevna_value => $carevna_label ) : ?>
+							<label class="check check--radio" for="za-<?php echo esc_attr( $carevna_value ? $carevna_value : 'sve' ); ?>">
+								<input id="za-<?php echo esc_attr( $carevna_value ? $carevna_value : 'sve' ); ?>" type="radio" name="za" value="<?php echo esc_attr( $carevna_value ); ?>" <?php checked( carevna_filter_za(), $carevna_value ); ?>>
+								<span><?php echo esc_html( $carevna_label ); ?></span>
+							</label>
+						<?php endforeach; ?>
+					</div>
+				</fieldset>
+			<?php endif; ?>
+
 			<fieldset class="filter-group">
 				<legend class="filter-group__title">Cena</legend>
 				<div class="filter-group__options filter-group__options--chips-only">

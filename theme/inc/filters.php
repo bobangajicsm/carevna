@@ -143,6 +143,9 @@ function carevna_active_filter_count(): int {
 	if ( ! empty( $_GET['min_price'] ) || ! empty( $_GET['max_price'] ) ) {
 		++$count;
 	}
+	if ( '' !== carevna_filter_za() ) {
+		++$count;
+	}
 	return $count;
 }
 
@@ -177,7 +180,7 @@ function carevna_quick_chips(): array {
 		array(
 			'label'  => $all_label,
 			'url'    => add_query_arg( $keep, $base ),
-			'active' => ! $has_attr && '' === $max && '' === $min && ! $sale,
+			'active' => ! $has_attr && '' === $max && '' === $min && ! $sale && '' === carevna_filter_za(),
 		),
 	);
 	$groups = carevna_filter_groups();
@@ -203,6 +206,16 @@ function carevna_quick_chips(): array {
 			}
 		}
 	}
+	if ( carevna_context_has_men() ) {
+		$za = carevna_filter_za();
+		foreach ( array( 'nju' => 'Za nju', 'njega' => 'Za njega' ) as $value => $label ) {
+			$chips[] = array(
+				'label'  => $label,
+				'url'    => add_query_arg( array_merge( $keep, array( 'za' => $value ) ), $base ),
+				'active' => $za === $value,
+			);
+		}
+	}
 	if ( carevna_context_has_sale() ) {
 		$chips[] = array(
 			'label'  => 'Na akciji',
@@ -212,3 +225,79 @@ function carevna_quick_chips(): array {
 	}
 	return $chips;
 }
+
+
+/* ---------- Za nju / Za njega ---------- */
+
+/**
+ * Izabrano "za koga" (?za=nju | ?za=njega), prazno ako nije.
+ */
+function carevna_filter_za(): string {
+	// phpcs:ignore WordPress.Security.NonceVerification
+	$za = isset( $_GET['za'] ) ? sanitize_key( wp_unslash( $_GET['za'] ) ) : '';
+	return in_array( $za, array( 'nju', 'njega' ), true ) ? $za : '';
+}
+
+/**
+ * Lista nije kategorija "Za njega" (tamo filter i redosled nemaju smisla).
+ */
+function carevna_listing_not_men(): bool {
+	return ! ( is_product_category() && 'za-njega' === get_queried_object()->slug );
+}
+
+/**
+ * Da li u ovoj listi ima muškog nakita.
+ */
+function carevna_context_has_men(): bool {
+	$term = get_term_by( 'slug', 'za-njega', 'product_cat' );
+	if ( ! $term || ! carevna_listing_not_men() ) {
+		return false;
+	}
+	return (bool) array_intersect( carevna_context_product_ids(), array_map( 'intval', (array) get_objects_in_term( $term->term_id, 'product_cat' ) ) );
+}
+
+// ?za=njega samo muški nakit, ?za=nju bez muškog.
+add_action(
+	'woocommerce_product_query',
+	static function ( $query ) {
+		$za = carevna_filter_za();
+		if ( '' === $za || ! carevna_listing_not_men() ) {
+			return;
+		}
+		$tax   = (array) $query->get( 'tax_query' );
+		$tax[] = array(
+			'taxonomy' => 'product_cat',
+			'field'    => 'slug',
+			'terms'    => array( 'za-njega' ),
+			'operator' => 'njega' === $za ? 'IN' : 'NOT IN',
+		);
+		$query->set( 'tax_query', $tax );
+		$query->set( 'carevna_za', $za );
+	}
+);
+
+// U ženskim listama muški nakit ide na kraj (ostaje u Narukvicama, ali bez prioriteta).
+add_filter(
+	'posts_clauses',
+	static function ( $clauses, $query ) {
+		global $wpdb;
+		if ( is_admin() || ! $query->is_main_query() || $query->is_search() || $query->get( 'carevna_za' ) ) {
+			return $clauses;
+		}
+		if ( ! ( $query->is_post_type_archive( 'product' ) || $query->is_tax( 'product_cat' ) ) ) {
+			return $clauses;
+		}
+		if ( $query->is_tax( 'product_cat', 'za-njega' ) ) {
+			return $clauses;
+		}
+		$term = get_term_by( 'slug', 'za-njega', 'product_cat' );
+		if ( ! $term ) {
+			return $clauses;
+		}
+		$men = $wpdb->prepare( "(SELECT COUNT(*) FROM {$wpdb->term_relationships} cz WHERE cz.object_id = {$wpdb->posts}.ID AND cz.term_taxonomy_id = %d) ASC", (int) $term->term_taxonomy_id );
+		$clauses['orderby'] = $men . ( trim( (string) $clauses['orderby'] ) ? ', ' . $clauses['orderby'] : '' );
+		return $clauses;
+	},
+	99,
+	2
+);

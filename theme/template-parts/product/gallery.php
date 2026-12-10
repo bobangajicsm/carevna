@@ -38,7 +38,7 @@ if ( $product->is_on_sale() && $product->is_type( 'simple' ) && (float) $product
 	$sale = 'Akcija';
 }
 ?>
-<div class="pdp-gallery js-pdp-gallery">
+<div class="pdp-gallery js-pdp-gallery<?php echo $total > 1 ? '' : ' pdp-gallery--single'; ?>">
 	<div class="pdp-gallery__stage">
 		<div class="pdp-gallery__track js-pdp-track" aria-label="Fotografije proizvoda" tabindex="0">
 			<?php foreach ( $slides as $i => $slide ) : ?>
