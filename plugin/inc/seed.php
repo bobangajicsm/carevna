@@ -142,6 +142,7 @@ function carevna_setup_site(): array {
 
 	// Mejlovi prodavnice.
 	$log = array_merge( $log, carevna_setup_emails() );
+	$log = array_merge( $log, carevna_setup_suppliers() );
 
 	// Podnaslov sajta (u naslovu početne), ako nije upisan.
 	$tagline = trim( (string) get_option( 'blogdescription' ) );
