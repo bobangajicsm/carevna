@@ -60,7 +60,11 @@ function carevna_seo_context(): array {
 	} elseif ( function_exists( 'is_product' ) && is_product() ) {
 		$product = wc_get_product( get_queried_object_id() );
 		if ( $product ) {
-			$desc  = $product->get_short_description() ? $product->get_short_description() : $product->get_description();
+			$desc = $product->get_short_description() ? $product->get_short_description() : $product->get_description();
+			// Opis za Google: kratak tekst, pa cena i ono što kupca zanima pre klika.
+			$price = (float) $product->get_price();
+			$tail  = ( $price > 0 ? ' Cena ' . number_format( $price, 0, ',', '.' ) . ' din.' : '' ) . ' Plaćanje pouzećem, poklon kutijica gratis.';
+			$desc  = carevna_seo_trim( (string) $desc, 155 - mb_strlen( $tail ) ) . $tail;
 			$image = (int) $product->get_image_id();
 			$type  = 'product';
 			$url   = get_permalink( $product->get_id() );
@@ -136,7 +140,8 @@ add_filter(
 	'wp_robots',
 	static function ( $robots ) {
 		$empty_cat = function_exists( 'is_product_category' ) && is_product_category() && 0 === (int) $GLOBALS['wp_query']->found_posts;
-		if ( is_search() || is_404() || $empty_cat || carevna_seo_is_filtered() || ( function_exists( 'is_account_page' ) && is_account_page() ) || is_page( 'omiljeno' ) ) {
+		$weak_prod = function_exists( 'carevna_seo_product_indexable' ) && function_exists( 'is_product' ) && is_product() && ! carevna_seo_product_indexable( wc_get_product( get_queried_object_id() ) );
+		if ( is_search() || is_404() || $empty_cat || $weak_prod || carevna_seo_is_filtered() || ( function_exists( 'is_account_page' ) && is_account_page() ) || is_page( 'omiljeno' ) ) {
 			$robots['noindex'] = true;
 			$robots['follow']  = true;
 			unset( $robots['max-image-preview'] );
@@ -276,6 +281,70 @@ add_filter(
 	10,
 	2
 );
+/**
+ * Da li proizvod treba u Google: vidljiv u katalogu, sa fotkom i na stanju.
+ * Proizvod bez fotke čeka uvoz slika, a onaj kog nema na stanju je prazna strana za kupca.
+ *
+ * @param WC_Product|false|null $product Proizvod.
+ */
+function carevna_seo_product_indexable( $product ): bool {
+	return $product instanceof WC_Product
+		&& 'publish' === $product->get_status()
+		&& in_array( $product->get_catalog_visibility(), array( 'visible', 'catalog' ), true )
+		&& $product->get_image_id()
+		&& $product->is_in_stock();
+}
+
+// Mapa sajta: samo proizvodi koje Google treba da vidi (isto pravilo kao noindex iznad).
+add_filter(
+	'wp_sitemaps_posts_query_args',
+	static function ( $args, $post_type ) {
+		if ( 'product' !== $post_type ) {
+			return $args;
+		}
+		$args['tax_query']   = $args['tax_query'] ?? array(); // phpcs:ignore WordPress.DB.SlowDBQuery
+		$args['tax_query'][] = array(
+			'taxonomy' => 'product_visibility',
+			'field'    => 'name',
+			'terms'    => array( 'exclude-from-catalog', 'outofstock' ),
+			'operator' => 'NOT IN',
+		);
+		$args['meta_query']   = $args['meta_query'] ?? array(); // phpcs:ignore WordPress.DB.SlowDBQuery
+		$args['meta_query'][] = array(
+			'key'     => '_thumbnail_id',
+			'compare' => 'EXISTS',
+		);
+		return $args;
+	},
+	10,
+	2
+);
+
+// Mapa sajta: bez strana koje su noindex (ocenjivanje, utisci dok nema nijedne ocene).
+add_filter(
+	'wp_sitemaps_posts_query_args',
+	static function ( $args, $post_type ) {
+		if ( 'page' !== $post_type ) {
+			return $args;
+		}
+		$skip = array();
+		$slugs = array( 'oceni' );
+		if ( function_exists( 'carevna_shop_rating' ) && 0 === (int) ( carevna_shop_rating()[1] ?? 0 ) ) {
+			$slugs[] = 'utisci-kupaca';
+		}
+		foreach ( $slugs as $slug ) {
+			$page = get_page_by_path( $slug );
+			if ( $page ) {
+				$skip[] = $page->ID;
+			}
+		}
+		$args['post__not_in'] = array_merge( $args['post__not_in'] ?? array(), $skip );
+		return $args;
+	},
+	11,
+	2
+);
+
 add_filter(
 	'wp_sitemaps_taxonomies',
 	static function ( $taxonomies ) {

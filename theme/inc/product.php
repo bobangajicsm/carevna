@@ -207,6 +207,74 @@ add_filter(
 		if ( function_exists( 'carevna_product_supplier_id' ) && carevna_product_supplier_id( $product->get_id() ) !== carevna_default_supplier_id() ) {
 			unset( $markup['sku'] );
 		}
+
+		// Brend samo kad je poznat (Guess, Laura P…), iz Lineine kategorije proizvoda.
+		$brands = array(
+			'guess'    => 'GUESS',
+			'laura-p'  => 'LAURA P',
+			'lotus'    => 'LOTUS',
+			'festina'  => 'FESTINA',
+			'speranza' => 'SPERANZA',
+		);
+		$tags   = array_map( 'strval', (array) $product->get_meta( '_carevna_izvor_oznake' ) );
+		foreach ( $brands as $slug => $name ) {
+			if ( in_array( $slug, $tags, true ) ) {
+				$markup['brand'] = array(
+					'@type' => 'Brand',
+					'name'  => $name,
+				);
+				break;
+			}
+		}
+
+		// Dostava i povrat (Google traži ovo za besplatne oglase u Shopping kartici).
+		if ( ! empty( $markup['offers'] ) && is_array( $markup['offers'] ) ) {
+			$price    = (float) $product->get_price();
+			$free_min = function_exists( 'carevna_free_shipping_min' ) ? (float) carevna_free_shipping_min() : 0.0;
+			$flat     = function_exists( 'carevna_flat_shipping_cost' ) ? (float) carevna_flat_shipping_cost() : 0.0;
+			$cost     = ( $free_min > 0 && $price >= $free_min ) ? 0 : $flat;
+			$shipping = array(
+				'@type'               => 'OfferShippingDetails',
+				'shippingRate'        => array(
+					'@type'    => 'MonetaryAmount',
+					'value'    => $cost,
+					'currency' => 'RSD',
+				),
+				'shippingDestination' => array(
+					'@type'          => 'DefinedRegion',
+					'addressCountry' => 'RS',
+				),
+				'deliveryTime'        => array(
+					'@type'        => 'ShippingDeliveryTime',
+					'handlingTime' => array(
+						'@type'    => 'QuantitativeValue',
+						'minValue' => 0,
+						'maxValue' => 1,
+						'unitCode' => 'DAY',
+					),
+					'transitTime'  => array(
+						'@type'    => 'QuantitativeValue',
+						'minValue' => 2,
+						'maxValue' => 3,
+						'unitCode' => 'DAY',
+					),
+				),
+			);
+			$returns  = array(
+				'@type'                => 'MerchantReturnPolicy',
+				'applicableCountry'    => 'RS',
+				'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+				'merchantReturnDays'   => 14,
+				'returnMethod'         => 'https://schema.org/ReturnByMail',
+				'returnFees'           => 'https://schema.org/FreeReturn',
+			);
+			foreach ( $markup['offers'] as $i => $offer ) {
+				if ( is_array( $offer ) ) {
+					$markup['offers'][ $i ]['shippingDetails']         = $shipping;
+					$markup['offers'][ $i ]['hasMerchantReturnPolicy'] = $returns;
+				}
+			}
+		}
 		return $markup;
 	},
 	10,
