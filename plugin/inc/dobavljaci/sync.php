@@ -270,7 +270,11 @@ function carevna_sync_images_step( int $budget ): int {
 	while ( $queue && time() < $until ) {
 		$product_id = (int) array_shift( $queue );
 		update_option( 'carevna_sync_images_queue', $queue, false ); // Prvo skini sa liste, da jedna loša fotka ne zaglavi sve.
-		carevna_sync_import_images( $product_id );
+		// Brava po proizvodu (jedinstveno ime opcije u bazi), pa dve otvorene strane ne uvoze iste fotke.
+		if ( add_option( 'carevna_img_lock_' . $product_id, time(), '', false ) ) {
+			carevna_sync_import_images( $product_id );
+			delete_option( 'carevna_img_lock_' . $product_id );
+		}
 		$queue = (array) get_option( 'carevna_sync_images_queue', array() );
 	}
 	return count( $queue );
@@ -291,6 +295,9 @@ function carevna_sync_import_images( int $product_id ) {
 	require_once ABSPATH . 'wp-admin/includes/media.php';
 	require_once ABSPATH . 'wp-admin/includes/image.php';
 	wp_raise_memory_limit( 'image' );
+	// Samo veličine koje tema koristi: brži uvoz i manje fajlova na hostingu.
+	$sizes = static fn( $list ) => array_intersect_key( $list, array_flip( array( 'thumbnail', 'medium', 'medium_large', 'woocommerce_thumbnail', 'woocommerce_single' ) ) );
+	add_filter( 'intermediate_image_sizes_advanced', $sizes );
 
 	$ids = array();
 	foreach ( $urls as $i => $url ) {
@@ -327,6 +334,7 @@ function carevna_sync_import_images( int $product_id ) {
 		update_post_meta( $id, '_wp_attachment_image_alt', $product->get_name() );
 		$ids[] = (int) $id;
 	}
+	remove_filter( 'intermediate_image_sizes_advanced', $sizes );
 	if ( ! $ids ) {
 		// Nijedna fotka nije stigla: probaj još jednom, sledeći put.
 		if ( ! $product->get_meta( '_carevna_slike_pokusaj' ) ) {
