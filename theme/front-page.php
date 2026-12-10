@@ -25,8 +25,8 @@ $carevna_gift_url = $carevna_gifts ? get_term_link( $carevna_gifts ) : $carevna_
 		<div class="hero2__veil" aria-hidden="true"></div>
 		<div class="container hero2__inner">
 			<div class="hero2__text">
-				<h1 class="hero2__title">Sitnice koje sijaju <em>svaki dan.</em></h1>
-				<p class="hero2__lead"><span class="hide-mobile">Ogrlice, minđuše, narukvice i prstenje. </span>Stižu u poklon kutijici, bez doplate.</p>
+				<h1 class="hero2__title">Osećaj se kao <em>carevna.</em></h1>
+				<p class="hero2__lead"><span class="hide-mobile">Nakit koji sija svaki dan: ogrlice, minđuše, narukvice i prstenje. </span>Stiže u poklon kutijici, bez doplate.</p>
 				<div class="hero2__actions">
 					<a class="btn btn--dark hero2__cta" href="<?php echo esc_url( $carevna_shop ); ?>">Pogledaj nakit</a>
 					<a class="text-link" href="<?php echo esc_url( add_query_arg( 'max_price', 2000, $carevna_gift_url ) ); ?>">Pokloni do 2.000 din</a>

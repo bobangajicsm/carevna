@@ -42,7 +42,7 @@ function carevna_setup_emails(): array {
 		'woocommerce_email_body_background_color' => '#FFFCF9',
 		'woocommerce_email_text_color'         => '#1E1A1B',
 		'woocommerce_email_footer_text_color'  => '#6E6266',
-		'woocommerce_email_footer_text'        => 'Carevna · srebrni nakit za svaki dan<br />Pitanja? Odgovori na ovaj mejl ili piši na ' . $email,
+		'woocommerce_email_footer_text'        => 'Carevna · Osećaj se kao carevna<br />Pitanja? Odgovori na ovaj mejl ili piši na ' . $email,
 	);
 	foreach ( $options as $key => $value ) {
 		update_option( $key, $value );
@@ -121,4 +121,15 @@ add_filter(
 	},
 	20,
 	2
+);
+
+// Footer mejla: slogan umesto starog "srebrni nakit za svaki dan" (za već podešene sajtove).
+add_action(
+	'admin_init',
+	static function () {
+		$text = (string) get_option( 'woocommerce_email_footer_text', '' );
+		if ( false !== strpos( $text, 'srebrni nakit za svaki dan' ) ) {
+			update_option( 'woocommerce_email_footer_text', str_replace( 'srebrni nakit za svaki dan', 'Osećaj se kao carevna', $text ) );
+		}
+	}
 );

@@ -463,3 +463,5 @@
 }
 .sum-split svg { flex: none; margin-top: 2px; }
 .pay-split { display: block; margin-top: 12px; padding: 12px 14px; font-size: 12.5px; }
+.pager__pages { flex-wrap: wrap; justify-content: center; }
+.pager__gap { min-width: 24px; text-align: center; color: var(--c-muted); }

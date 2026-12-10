@@ -17,7 +17,7 @@ else :
 			<div class="site-footer__brand">
 				<?php carevna_logo( 'footer' ); ?>
 				<p class="site-footer__script">s ljubavlju, Carevna</p>
-				<p class="site-footer__text">Nakit za svaki dan. Šaljemo širom Srbije.</p>
+				<p class="site-footer__text">Osećaj se kao carevna. Šaljemo širom Srbije.</p>
 				<a class="btn btn--outline-light" href="<?php echo esc_url( carevna_viber_url() ); ?>"><?php echo carevna_icon( 'chat' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Piši nam na Viber</a>
 			</div>
 			<nav class="site-footer__nav" aria-label="Prodavnica">

@@ -36,14 +36,18 @@ function carevna_home_tile_images( array $args ): array {
 		array_merge(
 			array(
 				'status'       => 'publish',
-				'limit'        => 12,
+				'limit'        => 24,
 				'stock_status' => 'instock',
 				'visibility'   => 'catalog',
 			),
 			$args
 		)
 	);
+	$coins = empty( $args['category'] ) || ! in_array( 'zlatnici', (array) $args['category'], true );
 	foreach ( $products as $product ) {
+		if ( $coins && has_term( 'zlatnici', 'product_cat', $product->get_id() ) ) {
+			continue; // Na pločicama nakit, ne zlatnici.
+		}
 		if ( $product->get_image_id() ) {
 			return array( (int) $product->get_image_id(), carevna_card_hover_image_id( $product ) );
 		}
@@ -112,6 +116,24 @@ function carevna_home_material_tiles(): array {
 /*
  * ?akcija=1 u prodavnici: samo proizvodi na akciji (pločica Akcija i brzi čip).
  */
+// Prodavnica (Sav nakit, Novo, Najprodavanije, Srebro, Zlato, Akcija) prikazuje nakit; zlatnici su samo u svojoj kategoriji i u pretrazi.
+add_action(
+	'woocommerce_product_query',
+	static function ( $query ) {
+		if ( ! is_shop() || is_search() ) {
+			return;
+		}
+		$tax   = (array) $query->get( 'tax_query' );
+		$tax[] = array(
+			'taxonomy' => 'product_cat',
+			'field'    => 'slug',
+			'terms'    => array( 'zlatnici' ),
+			'operator' => 'NOT IN',
+		);
+		$query->set( 'tax_query', $tax );
+	}
+);
+
 add_action(
 	'woocommerce_product_query',
 	static function ( $query ) {

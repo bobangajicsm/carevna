@@ -33,13 +33,25 @@ $carevna_left  = $carevna_total - $carevna_to;
 			<?php if ( $carevna_current > 1 ) : ?>
 				<a class="pager__step" href="<?php echo esc_url( get_pagenum_link( $carevna_current - 1 ) ); ?>"><?php echo carevna_icon( 'left', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Prethodna</a>
 			<?php endif; ?>
-			<?php for ( $carevna_i = 1; $carevna_i <= $carevna_pages; $carevna_i++ ) : ?>
+			<?php
+			// Prva, poslednja i dve oko trenutne; između njih "…" (sa 100 strana ne staje sve u red).
+			$carevna_show = array_unique( array_filter( array( 1, 2, $carevna_current - 1, $carevna_current, $carevna_current + 1, $carevna_pages - 1, $carevna_pages ), static fn( $n ) => $n >= 1 && $n <= $carevna_pages ) );
+			sort( $carevna_show );
+			$carevna_prev = 0;
+			foreach ( $carevna_show as $carevna_i ) :
+				if ( $carevna_prev && $carevna_i > $carevna_prev + 1 ) :
+					?>
+					<span class="pager__gap" aria-hidden="true">…</span>
+					<?php
+				endif;
+				$carevna_prev = $carevna_i;
+				?>
 				<?php if ( $carevna_i === $carevna_current ) : ?>
 					<span class="pager__num is-current" aria-current="page"><?php echo (int) $carevna_i; ?></span>
 				<?php else : ?>
 					<a class="pager__num" href="<?php echo esc_url( get_pagenum_link( $carevna_i ) ); ?>"><?php echo (int) $carevna_i; ?></a>
 				<?php endif; ?>
-			<?php endfor; ?>
+			<?php endforeach; ?>
 			<?php if ( $carevna_next ) : ?>
 				<a class="pager__step" href="<?php echo esc_url( $carevna_next ); ?>" aria-label="Sledeća stranica">Sledeća<?php echo carevna_icon( 'right', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></a>
 			<?php endif; ?>
