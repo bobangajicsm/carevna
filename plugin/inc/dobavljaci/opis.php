@@ -10,7 +10,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Povećaj kad se promene šabloni: sinhronizacija tada prepiše automatske opise (ne i ručne).
-const CAREVNA_OPIS_V = 1;
+const CAREVNA_OPIS_V = 2;
 
 /**
  * Činjenice iz Linea opisa: "Materijal: Srebro 925 / Dužina: 40+5cm" → ['materijal' => 'Srebro 925', 'duzina' => '40+5cm'].
@@ -37,8 +37,8 @@ function carevna_opis_specs( string $html ): array {
  * @param string $text Opis i kratak opis kod Linee, bez HTML-a.
  * @param array  $specs Činjenice.
  */
-function carevna_opis_feature( string $text, array $specs ): string {
-	$low   = mb_strtolower( $text . ' ' . implode( ' ', $specs ) );
+function carevna_opis_feature( string $text, array $specs, string $color = '' ): string {
+	$low   = mb_strtolower( carevna_opis_strip_xref( $text ) . ' ' . implode( ' ', $specs ) );
 	$parts = array();
 	$second = '(?: (?!ukrašen|optočen|sa\b|i\b|od\b|u\b)[\p{L}]{3,12})?';
 	if ( preg_match( '/u obliku ([\p{L}]{3,20}' . $second . ')/u', $low, $m ) ) {
@@ -57,14 +57,70 @@ function carevna_opis_feature( string $text, array $specs ): string {
 	} elseif ( false !== strpos( $low, 'emajl' ) ) {
 		$parts[] = 'sa emajlom';
 	}
-	if ( preg_match( '/rose gold|roze zlat/u', $low ) ) {
-		$parts[] = 'u rose gold boji';
-	} elseif ( preg_match( '/žutog zlata|boji zlata|zlatna|gold boj|pozlat/u', $low ) && false === strpos( $low, 'srebro 925' ) && false === strpos( $low, 'zlato 585' ) ) {
-		$parts[] = 'u zlatnoj boji';
-	} elseif ( preg_match( '/boji srebra|silver/u', $low ) ) {
-		$parts[] = 'u srebrnoj boji';
+	$labels = array(
+		'rose'    => 'u rose gold boji',
+		'zlatna'  => 'u zlatnoj boji',
+		'srebrna' => 'u srebrnoj boji',
+	);
+	if ( isset( $labels[ $color ] ) ) {
+		$parts[] = $labels[ $color ];
 	}
 	return implode( ' ', $parts );
+}
+
+/**
+ * Rečenice kod Linee o drugoj varijanti („Isti model u gold boji“) ne govore o ovom komadu.
+ */
+function carevna_opis_xref_pattern(): string {
+	return '/(?:isti model|dostupn\w* (?:je )?i|postoji i|može i|takođe i?)[^.|•\n]*?u (rose gold|roze zlatnoj|gold|zlatnoj|silver|srebrnoj)\s*boji/iu';
+}
+
+function carevna_opis_strip_xref( string $text ): string {
+	return (string) preg_replace( carevna_opis_xref_pattern(), ' ', $text );
+}
+
+/**
+ * Boja ovog komada: zlatna, srebrna, rose ili '' kad nije sigurno.
+ * Redom: provereno na fotki, naziv kod Linee (GOLD), opis bez rečenica o drugoj varijanti.
+ *
+ * @param array  $item  Proizvod iz Store API-ja.
+ * @param string $raw   Opis i kratak opis kod Linee, bez HTML-a.
+ * @param array  $specs Činjenice.
+ */
+function carevna_opis_color( array $item, string $raw, array $specs ): string {
+	$checked = function_exists( 'carevna_linea_boje' ) ? carevna_linea_boje() : array();
+	if ( isset( $checked[ (int) ( $item['id'] ?? 0 ) ] ) ) {
+		return $checked[ (int) $item['id'] ];
+	}
+	$name = mb_strtoupper( html_entity_decode( (string) ( $item['name'] ?? '' ), ENT_QUOTES, 'UTF-8' ) );
+	if ( false !== strpos( $name, 'ROSE GOLD' ) ) {
+		return 'rose';
+	}
+	if ( preg_match( '/\bGOLD\b/u', $name ) ) {
+		return 'zlatna';
+	}
+	$others = array();
+	if ( preg_match_all( carevna_opis_xref_pattern(), $raw, $m ) ) {
+		foreach ( $m[1] as $word ) {
+			$word     = mb_strtolower( $word );
+			$others[] = ( false !== strpos( $word, 'rose' ) || false !== strpos( $word, 'roze' ) ) ? 'rose' : ( in_array( $word, array( 'gold', 'zlatnoj' ), true ) ? 'zlatna' : 'srebrna' );
+		}
+	}
+	$low   = mb_strtolower( carevna_opis_strip_xref( $raw ) . ' ' . implode( ' ', $specs ) );
+	$color = '';
+	if ( preg_match( '/rose gold|roze zlat/u', $low ) ) {
+		$color = 'rose';
+	} elseif ( false !== strpos( $low, 'mesing' ) && false !== strpos( $low, 'pozlat' ) ) {
+		$color = 'zlatna';
+	} elseif ( false !== strpos( $low, 'mesing' ) && false !== strpos( $low, 'rodij' ) ) {
+		$color = 'srebrna';
+	} elseif ( preg_match( '/žutog zlata|boji zlata|zlatna|gold boj|pozlat/u', $low ) && false === strpos( $low, 'srebro 925' ) && false === strpos( $low, 'zlato 585' ) ) {
+		$color = 'zlatna';
+	} elseif ( preg_match( '/boji srebra|silver/u', $low ) ) {
+		$color = 'srebrna';
+	}
+	// Ako tekst kaže istu boju kao „isti model u ... boji“, tekst je prepisan sa druge varijante.
+	return in_array( $color, $others, true ) ? '' : $color;
 }
 
 /**
@@ -93,7 +149,8 @@ function carevna_opis_build( array $item, array $map ): array {
 		$short = ''; // Opšti Linea tekst o kolekciji, ne govori ništa o ovom komadu.
 	}
 	$raw   = wp_strip_all_tags( (string) ( $item['description'] ?? '' ) . ' ' . $short );
-	$feat  = carevna_opis_feature( $raw, $specs );
+	$color = carevna_opis_color( $item, $raw, $specs );
+	$feat  = carevna_opis_feature( $raw, $specs, $color );
 	$cats  = (array) $map['cats'];
 	$type  = $cats[0] ?? 'ogrlice';
 	$men   = in_array( 'za-njega', $cats, true );
@@ -147,8 +204,14 @@ function carevna_opis_build( array $item, array $map ): array {
 	}
 	$intro = trim( preg_replace( '/\s+([,.:])/', '$1', preg_replace( '/\s+/', ' ', $intro ) ) );
 
-	$low      = mb_strtolower( $raw . ' ' . implode( ' ', $specs ) );
+	$low      = mb_strtolower( carevna_opis_strip_xref( $raw ) . ' ' . implode( ' ', $specs ) );
 	$material = array();
+	$mesing   = 'Mesing';
+	if ( false !== strpos( $low, 'pozlat' ) && 'srebrna' !== $color ) {
+		$mesing = 'Mesing sa pozlatom';
+	} elseif ( false !== strpos( $low, 'rodij' ) && ! in_array( $color, array( 'zlatna', 'rose' ), true ) ) {
+		$mesing = 'Mesing sa rodijumskom prevlakom';
+	}
 	if ( in_array( 'hirurski-celik', $map['materials'], true ) ) {
 		$material[] = carevna_opis_pick(
 			array(
@@ -158,13 +221,18 @@ function carevna_opis_build( array $item, array $map ): array {
 			$seed,
 			2
 		);
-		if ( false !== strpos( $low, 'pozlata 18' ) ) {
+		if ( false !== strpos( $low, 'pozlata 18' ) && in_array( $color, array( '', 'zlatna' ), true ) ) {
 			$material[] = 'Pozlata od 18 karata daje mu topao zlatni sjaj.';
 		}
 	} elseif ( in_array( 'mesing', $map['materials'], true ) ) {
-		$material[] = 'Materijal je mesing sa pozlatom, pa ima topao zlatni sjaj. Da sjaj potraje, skini ga pre tuširanja, plivanja i teretane.';
+		$shine = array(
+			'Mesing sa pozlatom'              => 'Materijal je mesing sa pozlatom, pa ima topao zlatni sjaj.',
+			'Mesing sa rodijumskom prevlakom' => 'Materijal je mesing sa rodijumskom prevlakom, pa ima hladan srebrni sjaj.',
+			'Mesing'                          => 'Materijal je mesing' . ( array( 'srebrna' => ' srebrne boje.', 'zlatna' => ' zlatne boje.', 'rose' => ' u rose gold boji.' )[ $color ] ?? '.' ),
+		);
+		$material[] = $shine[ $mesing ] . ' Da sjaj potraje, skini ga pre tuširanja, plivanja i teretane.';
 	} elseif ( in_array( 'srebro-925', $map['materials'], true ) ) {
-		$material[] = false !== strpos( $low, 'rodinir' )
+		$material[] = false !== strpos( $low, 'rodinir' ) && ! in_array( $color, array( 'zlatna', 'rose' ), true )
 			? 'Srebro 925 je rodinirano, pa duže zadržava sjaj. Ako vremenom potamni, obriši ga mekom krpicom.'
 			: 'Srebro 925. Ako vremenom potamni, obriši ga mekom krpicom i vratiće sjaj.';
 	} elseif ( in_array( 'zlato', $map['materials'], true ) ) {
@@ -203,7 +271,7 @@ function carevna_opis_build( array $item, array $map ): array {
 	$list = array();
 	$mat_names = array(
 		'hirurski-celik'    => 'Hirurški čelik',
-		'mesing'            => 'Mesing sa pozlatom',
+		'mesing'            => $mesing,
 		'srebro-925'        => 'Srebro 925',
 		'zlato'             => 'Zlato',
 		'swarovski-kristal' => 'Swarovski kristal',
@@ -214,7 +282,7 @@ function carevna_opis_build( array $item, array $map ): array {
 	}
 	$used = array();
 	foreach ( $specs as $key => $value ) {
-		if ( isset( $labels[ $key ] ) && ! isset( $used[ $labels[ $key ] ] ) ) {
+		if ( isset( $labels[ $key ] ) && ! isset( $used[ $labels[ $key ] ] ) && ( 'boja' === $key || preg_match( '/\d/', $value ) ) ) {
 			$used[ $labels[ $key ] ] = true;
 			$value  = preg_replace( '/(\d)\s*(cm|mm|gr|g)\b/u', '$1 $2', $value );
 			$list[] = '<li><strong>' . esc_html( $labels[ $key ] ) . ':</strong> ' . esc_html( $value ) . '</li>';

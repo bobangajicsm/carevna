@@ -29,6 +29,7 @@ require_once CAREVNA_CORE_DIR . 'inc/dobavljaci/orders.php';
 require_once CAREVNA_CORE_DIR . 'inc/dobavljaci/mail.php';
 require_once CAREVNA_CORE_DIR . 'inc/dobavljaci/sync.php';
 require_once CAREVNA_CORE_DIR . 'inc/dobavljaci/opis.php';
+require_once CAREVNA_CORE_DIR . 'inc/dobavljaci/boje.php';
 require_once CAREVNA_CORE_DIR . 'inc/dobavljaci/linea.php';
 require_once CAREVNA_CORE_DIR . 'inc/emails.php';
 require_once CAREVNA_CORE_DIR . 'inc/ocene.php';

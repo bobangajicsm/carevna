@@ -206,9 +206,10 @@ function carevna_linea_product_name( array $item, array $map ): string {
 			return $name . ' ' . $model;
 		}
 	}
+	$gilded  = false !== strpos( mb_strtolower( carevna_opis_strip_xref( $desc ) ), 'pozlat' ) && 'srebrna' !== carevna_opis_color( $item, $desc, array() );
 	$phrases = array(
 		'hirurski-celik' => 'od hirurškog čelika',
-		'mesing'         => 'sa pozlatom',
+		'mesing'         => $gilded ? 'sa pozlatom' : 'od mesinga',
 		'srebro-925'     => 'od srebra',
 		'zlato'          => 'od zlata',
 	);
@@ -467,7 +468,7 @@ function carevna_linea_split_type( string $name ): ?array {
  */
 function carevna_linea_is_generic_name( string $name ): bool {
 	$parts = carevna_linea_split_type( $name );
-	return $parts && (bool) preg_match( '/^( (sa pozlatom|od hirurškog čelika|od srebra|od zlata))?$/u', $parts[1] );
+	return $parts && (bool) preg_match( '/^( (sa pozlatom|od mesinga|od hirurškog čelika|od srebra|od zlata))?$/u', $parts[1] );
 }
 
 /**
