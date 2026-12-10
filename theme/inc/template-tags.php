@@ -167,17 +167,43 @@ function carevna_trust_strip(): void {
 /**
  * Naslov prodavnice (sve kategorije / Novo).
  */
+/**
+ * Izabrani materijali iz filtera, sortirani ("hirurski-celik,mesing").
+ */
+function carevna_shop_material(): string {
+	$raw = isset( $_GET['filter_materijal'] ) ? (string) wp_unslash( $_GET['filter_materijal'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	$all = array_filter( array_map( 'sanitize_title', explode( ',', $raw ) ) );
+	$order = array( 'hirurski-celik', 'mesing', 'srebro-925', 'zlato' );
+	usort( $all, static fn( $a, $b ) => (int) array_search( $a, $order, true ) - (int) array_search( $b, $order, true ) );
+	return implode( ',', array_unique( $all ) );
+}
+
+/**
+ * Uvodni tekst prodavnice za izabrani materijal (ili opšti).
+ */
+function carevna_shop_intro(): string {
+	$intros = array(
+		'hirurski-celik,mesing' => 'Nakit od hirurškog čelika i mesinga sa pozlatom, iz kolekcija za svaki dan i za poklon. Kod svakog komada piše od čega je napravljen. Stiže u poklon kutijici, a plaćaš kuriru kad paket stigne.',
+		'hirurski-celik'        => 'Nakit od hirurškog čelika za svaki dan i za poklon. Stiže u poklon kutijici, a plaćaš kuriru kad paket stigne.',
+		'mesing'                => 'Nakit od mesinga sa pozlatom, za svaki dan i za poklon. Stiže u poklon kutijici, a plaćaš kuriru kad paket stigne.',
+	);
+	$mat = carevna_shop_material();
+	return '<p>' . ( $intros[ $mat ] ?? 'Nakit od hirurškog čelika, srebra i zlata, za svaki dan i za poklon. Stiže u poklon kutijici, a plaćaš kuriru kad paket stigne.' ) . '</p>';
+}
+
 function carevna_shop_title(): string {
 	// phpcs:disable WordPress.Security.NonceVerification
 	if ( ! empty( $_GET['akcija'] ) ) {
 		return 'Akcija';
 	}
 	$titles = array(
-		'srebro-925'     => 'Srebrni nakit',
-		'zlato'          => 'Zlatni nakit',
-		'hirurski-celik' => 'Nakit od hirurškog čelika',
+		'srebro-925'            => 'Srebrni nakit',
+		'zlato'                 => 'Zlatni nakit',
+		'hirurski-celik'        => 'Nakit od hirurškog čelika',
+		'mesing'                => 'Nakit od mesinga',
+		'hirurski-celik,mesing' => 'Hirurški čelik i mesing',
 	);
-	$mat = isset( $_GET['filter_materijal'] ) ? sanitize_title( wp_unslash( $_GET['filter_materijal'] ) ) : '';
+	$mat = carevna_shop_material();
 	if ( isset( $titles[ $mat ] ) ) {
 		return $titles[ $mat ];
 	}

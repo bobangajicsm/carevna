@@ -244,10 +244,10 @@ function carevna_setup_menus( array $page_ids ): array {
 				array( 'cat', 'Minđuše', $cat( 'mindjuse' ) ),
 				array( 'cat', 'Narukvice', $cat( 'narukvice' ) ),
 				array( 'cat', 'Prstenje', $cat( 'prstenje' ) ),
+				array( 'custom', 'Hirurški čelik', carevna_steel_url() ),
 				array( 'custom', 'Srebro', add_query_arg( 'filter_materijal', 'srebro-925', $shop_url ) ),
 				array( 'custom', 'Zlato', add_query_arg( 'filter_materijal', 'zlato', $shop_url ) ),
 				array( 'cat', 'Za njega', $cat( 'za-njega' ) ),
-				array( 'cat', 'Pokloni', $cat( 'pokloni' ) ),
 				array( 'custom', 'Akcija', add_query_arg( 'akcija', '1', $shop_url ), 'is-accent' ),
 			),
 		),
@@ -651,6 +651,66 @@ add_action(
 		set_transient( 'carevna_tools_log', carevna_seed_dispatch( $action ), 60 );
 		wp_safe_redirect( admin_url( 'tools.php?page=carevna-tools' ) );
 		exit;
+	}
+);
+
+/**
+ * Strana „Hirurški čelik“: čelik i mesing zajedno, kao Lineine kolekcije modnog nakita.
+ */
+function carevna_steel_url(): string {
+	return add_query_arg( 'filter_materijal', 'hirurski-celik,mesing', get_permalink( wc_get_page_id( 'shop' ) ) );
+}
+
+/*
+ * Glavni meni: „Hirurški čelik“ (čelik i mesing) umesto „Pokloni“, ispred Srebra.
+ * Pokloni ostaju kao kategorija i u footeru.
+ */
+add_action(
+	'admin_init',
+	static function () {
+		if ( (int) get_option( 'carevna_menu_v' ) >= 3 || ! current_user_can( 'manage_options' ) || (int) get_option( 'carevna_menu_v' ) < 2 ) {
+			return;
+		}
+		update_option( 'carevna_menu_v', 3 );
+		$menu = wp_get_nav_menu_object( 'Glavni meni' );
+		if ( ! $menu ) {
+			return;
+		}
+		$items = (array) wp_get_nav_menu_items( $menu->term_id );
+		$gift  = null;
+		$after = null;
+		foreach ( $items as $item ) {
+			if ( 'Pokloni' === $item->title ) {
+				$gift = $item;
+			}
+			if ( 'Hirurški čelik' === $item->title ) {
+				return;
+			}
+			if ( 'Srebro' === $item->title ) {
+				$after = $item;
+			}
+		}
+		if ( ! $gift ) {
+			return;
+		}
+		$position = $after ? (int) $after->menu_order : (int) $gift->menu_order;
+		wp_delete_post( $gift->ID, true );
+		foreach ( (array) wp_get_nav_menu_items( $menu->term_id ) as $item ) {
+			if ( (int) $item->menu_order >= $position ) {
+				wp_update_post( array( 'ID' => $item->ID, 'menu_order' => (int) $item->menu_order + 1 ) );
+			}
+		}
+		wp_update_nav_menu_item(
+			$menu->term_id,
+			0,
+			array(
+				'menu-item-title'    => 'Hirurški čelik',
+				'menu-item-url'      => carevna_steel_url(),
+				'menu-item-type'     => 'custom',
+				'menu-item-status'   => 'publish',
+				'menu-item-position' => $position,
+			)
+		);
 	}
 );
 

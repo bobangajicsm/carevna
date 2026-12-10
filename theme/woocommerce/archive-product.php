@@ -14,7 +14,7 @@ get_header();
 $carevna_term   = is_product_category() ? get_queried_object() : null;
 $carevna_search = is_search() ? carevna_search_term() : '';
 $carevna_title  = $carevna_term ? ( get_term_meta( $carevna_term->term_id, 'carevna_h1', true ) ?: $carevna_term->name ) : carevna_shop_title();
-$carevna_intro  = $carevna_term ? term_description( $carevna_term ) : '<p>Nakit od hirurškog čelika, srebra i zlata, za svaki dan i za poklon. Stiže u poklon kutijici, a plaćaš kuriru kad paket stigne.</p>';
+$carevna_intro  = $carevna_term ? term_description( $carevna_term ) : carevna_shop_intro();
 if ( is_search() ) {
 	$carevna_title = '' !== $carevna_search ? 'Pretraga: „' . $carevna_search . '“' : 'Pretraga';
 	$carevna_intro = '';

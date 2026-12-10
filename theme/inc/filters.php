@@ -193,10 +193,10 @@ function carevna_quick_chips(): array {
 			);
 		}
 	}
-	// Materijali kao na canvasu: čelik, srebro, zlato (samo ako ih ima u ovoj kategoriji).
+	// Materijali: čelik, mesing, srebro, zlato (samo ako ih ima u ovoj kategoriji).
 	if ( isset( $groups['materijal'] ) ) {
 		$present = wp_list_pluck( $groups['materijal']['terms'], 'name', 'slug' );
-		foreach ( array( 'hirurski-celik', 'srebro-925', 'zlato' ) as $slug ) {
+		foreach ( array( 'hirurski-celik', 'mesing', 'srebro-925', 'zlato' ) as $slug ) {
 			if ( isset( $present[ $slug ] ) ) {
 				$chips[] = array(
 					'label'  => $present[ $slug ],
