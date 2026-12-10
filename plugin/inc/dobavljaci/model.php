@@ -294,10 +294,10 @@ function carevna_setup_suppliers(): array {
 	$create(
 		'Linea',
 		array(
-			'legal_name'     => 'NADA SLOVIĆ PR VELEPRODAJA I MALOPRODAJA NAKITA LINEA JEWELRY NOVI SAD',
-			'address'        => 'Narodnog fronta 31, 21000 Novi Sad',
-			'pib'            => '110994128',
-			'mb'             => '65119617',
+			'legal_name'     => 'CRYSTALIS DOO NOVI SAD',
+			'address'        => 'Bulevar despota Stefana 2, 21000 Novi Sad',
+			'pib'            => '109034918',
+			'mb'             => '21115479',
 			'email'          => 'linea.zeleznicka11@gmail.com',
 			'email_cc'       => 'kontakt@carevna.rs',
 			'prefix'         => 'LN',
