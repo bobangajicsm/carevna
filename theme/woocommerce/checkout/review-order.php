@@ -56,6 +56,6 @@ $carevna_cod  = in_array( (string) WC()->session->get( 'chosen_payment_method' )
 
 	<ul class="sum-trust">
 		<li><?php echo carevna_icon( 'return', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Povrat 14 dana</li>
-		<li><?php echo carevna_icon( 'medal', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Srebro 925 sa žigom</li>
+		<li><?php echo carevna_icon( 'gift', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Poklon kutijica gratis</li>
 	</ul>
 </div>

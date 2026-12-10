@@ -8,17 +8,15 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$carevna_total    = (int) wc_get_loop_prop( 'total' );
-$carevna_per_page = (int) wc_get_loop_prop( 'per_page' );
-$carevna_current  = max( 1, (int) wc_get_loop_prop( 'current_page' ) );
-$carevna_pages    = (int) wc_get_loop_prop( 'total_pages' );
+$carevna_total   = (int) wc_get_loop_prop( 'total' );
+$carevna_current = max( 1, (int) wc_get_loop_prop( 'current_page' ) );
+$carevna_pages   = (int) $GLOBALS['wp_query']->max_num_pages;
 
 if ( $carevna_total <= 0 ) {
 	return;
 }
 
-$carevna_from  = ( $carevna_current - 1 ) * $carevna_per_page + 1;
-$carevna_to    = min( $carevna_total, $carevna_current * $carevna_per_page );
+list( $carevna_from, $carevna_to, $carevna_per_page ) = carevna_page_range();
 $carevna_ratio = min( 100, round( $carevna_to / $carevna_total * 100 ) );
 $carevna_next  = $carevna_current < $carevna_pages ? get_pagenum_link( $carevna_current + 1 ) : '';
 $carevna_left  = $carevna_total - $carevna_to;

@@ -1,7 +1,7 @@
 <?php
 /**
  * Kategorija i prodavnica: putanja, naslov + sortiranje + filteri, uvod i brzi filteri,
- * grid, paginacija, trust traka i mali vodič.
+ * grid sa promo pločicom, paginacija, mali vodič i trust traka.
  *
  * @package carevna
  * @version 8.6.0
@@ -14,7 +14,7 @@ get_header();
 $carevna_term   = is_product_category() ? get_queried_object() : null;
 $carevna_search = is_search() ? carevna_search_term() : '';
 $carevna_title  = $carevna_term ? ( get_term_meta( $carevna_term->term_id, 'carevna_h1', true ) ?: $carevna_term->name ) : carevna_shop_title();
-$carevna_intro  = $carevna_term ? term_description( $carevna_term ) : '<p>Srebrni nakit za svaki dan i za poklon. Sve stiže u kutijici, a plaćaš kuriru kad paket stigne.</p>';
+$carevna_intro  = $carevna_term ? term_description( $carevna_term ) : '<p>Nakit od hirurškog čelika, srebra i zlata, za svaki dan i za poklon. Stiže u poklon kutijici, a plaćaš kuriru kad paket stigne.</p>';
 if ( is_search() ) {
 	$carevna_title = '' !== $carevna_search ? 'Pretraga: „' . $carevna_search . '“' : 'Pretraga';
 	$carevna_intro = '';
@@ -92,9 +92,14 @@ $carevna_active  = carevna_active_filter_count();
 		<?php if ( woocommerce_product_loop() ) : ?>
 			<?php
 			woocommerce_product_loop_start();
+			$carevna_i     = 0;
+			$carevna_promo = carevna_show_promo_tile();
 			while ( have_posts() ) {
 				the_post();
 				wc_get_template_part( 'content', 'product' );
+				if ( $carevna_promo && 2 === ++$carevna_i ) {
+					get_template_part( 'template-parts/promo-tile' );
+				}
 			}
 			woocommerce_product_loop_end();
 			get_template_part( 'template-parts/shop-pagination' );
@@ -117,8 +122,6 @@ $carevna_active  = carevna_active_filter_count();
 		<?php endif; ?>
 	</div>
 
-	<?php carevna_trust_strip(); ?>
-
 	<?php if ( $carevna_guide ) : ?>
 		<section class="guide">
 			<div class="guide__inner">
@@ -127,6 +130,8 @@ $carevna_active  = carevna_active_filter_count();
 			</div>
 		</section>
 	<?php endif; ?>
+
+	<?php carevna_trust_strip(); ?>
 </main>
 
 <?php

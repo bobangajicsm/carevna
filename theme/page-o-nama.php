@@ -50,7 +50,7 @@ while ( have_posts() ) :
 				<li class="about-step">
 					<span class="about-step__icon"><?php echo carevna_icon( 'medal', 26 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
 					<h3 class="about-step__title">Biramo</h3>
-					<p>Samo srebro 925 sa žigom. Nežni komadi koje nosiš svaki dan, a ne čuvaš za posebne prilike.</p>
+					<p>Nežne komade od hirurškog čelika, srebra i zlata, koje nosiš svaki dan, a ne čuvaš za posebne prilike.</p>
 				</li>
 				<li class="about-step">
 					<span class="about-step__icon"><?php echo carevna_icon( 'gift', 26 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>

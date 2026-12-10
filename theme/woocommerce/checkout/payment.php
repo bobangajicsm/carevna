@@ -25,6 +25,9 @@ if ( ! wp_doing_ajax() ) {
 			}
 			?>
 		</ul>
+		<?php if ( function_exists( 'carevna_cart_is_mixed' ) && carevna_cart_is_mixed() ) : ?>
+			<p class="sum-split pay-split">Porudžbina stiže u <strong>2 paketa</strong> iz dva magacina, pa je plaćanje samo pouzećem. Svakom kuriru plaćaš samo njegove stvari, drugu dostavu plaćamo mi.</p>
+		<?php endif; ?>
 	<?php endif; ?>
 	<?php wp_nonce_field( 'woocommerce-process_checkout', 'woocommerce-process-checkout-nonce' ); ?>
 </div>

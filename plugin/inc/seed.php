@@ -194,7 +194,9 @@ function carevna_seed_taxonomies(): array {
 	delete_transient( 'wc_attribute_taxonomies' );
 	$log[] = 'Atributi: ' . implode( ', ', array_keys( $data['attributes'] ) );
 
+	$texts = carevna_category_texts();
 	foreach ( $data['categories'] as $slug => $cat ) {
+		$cat  = array_merge( $cat, $texts[ $slug ] ?? array() );
 		$term = get_term_by( 'slug', $slug, 'product_cat' );
 		if ( ! $term ) {
 			$res = wp_insert_term( $cat['name'], 'product_cat', array( 'slug' => $slug, 'description' => $cat['desc'] ) );

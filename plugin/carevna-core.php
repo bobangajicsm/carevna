@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Carevna Core
  * Description: Srpska podešavanja za WooCommerce (latinica, din), dobavljači, bedž proizvoda, vodič za kategorije i placeholder proizvodi za carevna.rs.
- * Version: 0.4.0
+ * Version: 0.5.0
  * Author: 2M Web Studio
  * Requires at least: 6.6
  * Requires PHP: 8.1
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CAREVNA_CORE_VERSION', '0.4.0' );
+define( 'CAREVNA_CORE_VERSION', '0.5.0' );
 define( 'CAREVNA_CORE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CAREVNA_CORE_URL', plugin_dir_url( __FILE__ ) );
 
@@ -32,6 +32,7 @@ require_once CAREVNA_CORE_DIR . 'inc/dobavljaci/linea.php';
 require_once CAREVNA_CORE_DIR . 'inc/emails.php';
 require_once CAREVNA_CORE_DIR . 'inc/blog-seed.php';
 require_once CAREVNA_CORE_DIR . 'inc/pages-seed.php';
+require_once CAREVNA_CORE_DIR . 'inc/category-texts.php';
 require_once CAREVNA_CORE_DIR . 'inc/seed.php';
 require_once CAREVNA_CORE_DIR . 'inc/newsletter.php';
 require_once CAREVNA_CORE_DIR . 'inc/contact.php';

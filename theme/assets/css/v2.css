@@ -283,3 +283,179 @@
 
 /* Druga fotka je vidljiva u slajderu na telefonu (main.css je krije do hovera). */
 .product-card__slide--alt .product-card__hover { opacity: 1; }
+
+/* =========================================================
+   Kategorija (canvas: Kategorija / Mob-Kategorija)
+   ========================================================= */
+
+/* Promo pločica u gridu: 3. mesto na prvoj strani */
+.promo-tile {
+	aspect-ratio: 4 / 5;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	padding: 32px 28px;
+	background: var(--c-accent);
+	color: var(--c-bg);
+	list-style: none;
+}
+.promo-tile__eyebrow,
+.promo-tile__link { font-size: 11px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.promo-tile__body { display: flex; flex-direction: column; gap: 12px; }
+.promo-tile__title { font-family: var(--f-serif); font-size: 30px; line-height: 1.12; }
+.promo-tile__text { font-size: 14px; line-height: 1.55; opacity: .92; }
+.promo-tile__link { align-self: flex-start; color: var(--c-bg); text-decoration: underline; text-underline-offset: 5px; }
+.promo-tile__link:hover { color: var(--c-bg); opacity: .85; }
+
+.pager .js-load-more.show-mobile { align-self: stretch; }
+
+@media (max-width: 959px) {
+	/* Redosled kao na canvasu: naslov, čipovi, pa zalepljena traka Filteri | Sortiranje */
+	.shop { display: flex; flex-direction: column; }
+	.shop > * { order: 3; }
+	.shop > .breadcrumb { order: 0; }
+	.shop .shop-bar__title { order: 1; }
+	.shop > .shop-intro { order: 2; padding-top: 0; padding-bottom: 12px; }
+	.shop .shop-bar__actions { order: 3; } /* isti red kao ostatak, ali je u DOM-u pre grida */
+	.shop-intro:not(.shop-intro--search) .shop-intro__text { display: none; }
+	.shop-results { padding-top: 18px; padding-inline: 12px; }
+	.product-grid { gap: 26px 8px; }
+
+	.promo-tile { padding: 18px 16px; }
+	.promo-tile__eyebrow, .promo-tile__link { font-size: 9.5px; }
+	.promo-tile__body { gap: 8px; }
+	.promo-tile__title { font-size: 22px; }
+	.promo-tile__text { font-size: 12.5px; }
+
+	.pager .js-load-more.show-mobile { display: flex !important; }
+}
+
+/* =========================================================
+   Strana proizvoda (canvas: Proizvod / Mob-Proizvod)
+   ========================================================= */
+
+.pdp-gallery__stage { position: relative; }
+.pdp-gallery__track {
+	display: flex;
+	gap: 0;
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+	-webkit-overflow-scrolling: touch;
+}
+.pdp-gallery__track::-webkit-scrollbar { display: none; }
+.pdp-gallery__item,
+.pdp-gallery__item:nth-child(4n+2) {
+	flex: 0 0 100%;
+	aspect-ratio: 4 / 5;
+	scroll-snap-align: start;
+	background: var(--c-sand);
+}
+.pdp-gallery__item img { mix-blend-mode: multiply; }
+.pdp-gallery__item video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pdp-gallery__sale {
+	position: absolute;
+	top: 14px;
+	left: 14px;
+	z-index: 2;
+	padding: 5px 9px;
+	background: var(--c-accent);
+	color: var(--c-white);
+	font-size: 10.5px;
+	font-weight: 600;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+}
+.pdp-gallery__count { z-index: 2; font-size: 12px; }
+.pdp-gallery__arrow {
+	position: absolute;
+	top: 50%;
+	z-index: 2;
+	width: 44px;
+	height: 44px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: var(--radius-pill);
+	background: rgba(255, 252, 249, .9);
+	color: var(--c-ink);
+	transform: translateY(-50%);
+	cursor: pointer;
+	transition: opacity .2s var(--ease);
+}
+.pdp-gallery__arrow:disabled { opacity: 0; pointer-events: none; }
+.pdp-gallery__arrow--prev { left: 12px; }
+.pdp-gallery__arrow--next { right: 12px; }
+.pdp-gallery__thumb {
+	position: relative;
+	flex: none;
+	width: 76px;
+	height: 95px;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid transparent;
+	background: var(--c-sand);
+	cursor: pointer;
+}
+.pdp-gallery__thumb.is-active { border-color: var(--c-ink); }
+.pdp-gallery__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.pdp-gallery__play {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(30, 26, 27, .28);
+	color: var(--c-white);
+}
+
+.pdp-info__price--sale { display: flex; align-items: baseline; gap: 10px; }
+.pdp-info__price--sale .js-price { color: var(--c-accent); }
+.pdp-info__price--sale s { font-size: 16px; color: var(--c-muted); }
+.pdp-info__stock { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; }
+.pdp-info__stock span { width: 8px; height: 8px; border-radius: var(--radius-pill); background: #3F7A55; }
+.pdp-info__stock.is-out span { background: var(--c-line-strong); }
+
+@media (min-width: 960px) {
+	.pdp > .hide-mobile .breadcrumb,
+	.pdp-main { max-width: 1240px; }
+	.pdp-main {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 420px;
+		align-items: start;
+		gap: 24px 48px;
+	}
+	.pdp-gallery { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: start; gap: 24px; }
+	.pdp-gallery__thumbs { order: -1; position: sticky; top: 24px; display: flex; flex-direction: column; gap: 10px; }
+	.admin-bar .pdp-gallery__thumbs { top: 56px; }
+	.pdp-gallery__track { overflow-x: hidden; }
+	.pdp-gallery__count { top: auto; right: 14px; bottom: 14px; }
+}
+
+@media (max-width: 959px) {
+	.pdp-gallery__arrow { display: none; }
+	.pdp-gallery__sale { top: 12px; left: 12px; padding: 4px 8px; font-size: 10px; }
+	.pdp-gallery__count { font-size: 11px; }
+	.pdp-gallery__thumbs { display: flex; gap: 8px; overflow-x: auto; padding: 10px var(--gutter) 0; scrollbar-width: none; }
+	.pdp-gallery__thumbs::-webkit-scrollbar { display: none; }
+	.pdp-gallery__thumb { width: 60px; height: 75px; }
+	.pdp-info__price--sale s { font-size: 15px; }
+	.pdp-info__price-row { flex-wrap: wrap; }
+	.pdp-info__stock { flex-basis: 100%; margin-top: 2px; font-size: 12.5px; }
+}
+.style-with__img { aspect-ratio: 4 / 5; }
+.style-with__img img { mix-blend-mode: multiply; }
+
+/* Korpa i naplata: mešovita korpa (dva magacina) */
+.sum-split {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	padding: 14px 16px;
+	background: var(--c-blush, #F5E5E2);
+	font-size: 13px;
+	line-height: 1.6;
+}
+.sum-split svg { flex: none; margin-top: 2px; }
+.pay-split { display: block; margin-top: 12px; padding: 12px 14px; font-size: 12.5px; }

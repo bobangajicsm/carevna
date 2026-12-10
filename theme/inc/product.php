@@ -94,9 +94,11 @@ function carevna_join_or( array $items ): string {
 function carevna_spec_lines( WC_Product $product ): array {
 	$lines = array();
 	$mats  = wc_get_product_terms( $product->get_id(), 'pa_materijal', array( 'fields' => 'names' ) );
-	$metal = array_values( array_filter( $mats, static fn( $m ) => false !== stripos( $m, 'srebro' ) ) );
+	$metal = array_values( array_filter( $mats, static fn( $m ) => (bool) preg_match( '/srebro|zlato|čelik|celik|mesing/iu', $m ) ) );
 	$stone = array_values( array_diff( $mats, $metal ) );
-	$lines[] = 'Materijal: ' . ( $metal ? mb_strtolower( $metal[0] ) : 'srebro 925' );
+	if ( $metal ) {
+		$lines[] = 'Materijal: ' . mb_strtolower( implode( ', ', $metal ) );
+	}
 	if ( $stone ) {
 		$lines[] = 'Kamen: ' . implode( ', ', $stone );
 	}
@@ -113,7 +115,11 @@ function carevna_spec_lines( WC_Product $product ): array {
 	if ( $product->has_weight() ) {
 		$lines[] = 'Težina: ' . wc_format_weight( $product->get_weight() );
 	}
-	$lines[] = 'Šifra: ' . ( $product->get_sku() ? $product->get_sku() : '[ŠIFRA]' );
+	// Šifru pokazujemo samo za naš lager: kod dobavljača bi otkrila njihov katalog.
+	$own = ! function_exists( 'carevna_product_supplier_id' ) || carevna_product_supplier_id( $product->get_id() ) === carevna_default_supplier_id();
+	if ( $own && $product->get_sku() ) {
+		$lines[] = 'Šifra: ' . $product->get_sku();
+	}
 	return $lines;
 }
 
@@ -192,3 +198,16 @@ function carevna_review_summary( WC_Product $product ): string {
 	}
 	return sprintf( '%s od 5 · %d %s', number_format( (float) $product->get_average_rating(), 1, ',', '' ), $count, carevna_plural( $count, 'recenzija', 'recenzije', 'recenzija' ) );
 }
+
+// Ni u podacima za Google ne šaljemo šifru dobavljača (isto pravilo kao u Specifikacijama).
+add_filter(
+	'woocommerce_structured_data_product',
+	static function ( $markup, $product ) {
+		if ( function_exists( 'carevna_product_supplier_id' ) && carevna_product_supplier_id( $product->get_id() ) !== carevna_default_supplier_id() ) {
+			unset( $markup['sku'] );
+		}
+		return $markup;
+	},
+	10,
+	2
+);

@@ -115,3 +115,69 @@ function carevna_home_featured(): array {
 	}
 	return $items;
 }
+
+/*
+ * Promo pločica zauzima jedno mesto u gridu na prvoj strani, pa prva strana ima jedan
+ * proizvod manje (11 + pločica = 12), a ostale pune strane. Ovako redovi ostaju puni.
+ */
+add_action(
+	'pre_get_posts',
+	static function ( $query ) {
+		if ( is_admin() || ! $query->is_main_query() || $query->is_search() ) {
+			return;
+		}
+		if ( ! ( $query->is_post_type_archive( 'product' ) || $query->is_tax( get_object_taxonomies( 'product' ) ) ) ) {
+			return;
+		}
+		$per_page = (int) $query->get( 'posts_per_page' );
+		if ( $per_page < 4 ) {
+			return;
+		}
+		$paged = max( 1, (int) $query->get( 'paged' ) );
+		$query->set( 'carevna_ppp', $per_page );
+		if ( 1 === $paged ) {
+			$query->set( 'posts_per_page', $per_page - 1 );
+		} else {
+			$query->set( 'offset', ( $per_page - 1 ) + ( $paged - 2 ) * $per_page );
+		}
+	},
+	30
+);
+
+add_filter(
+	'the_posts',
+	static function ( $posts, $query ) {
+		$per_page = (int) $query->get( 'carevna_ppp' );
+		if ( $per_page && $query->is_main_query() ) {
+			$rest                  = max( 0, (int) $query->found_posts - ( $per_page - 1 ) );
+			$query->max_num_pages  = 1 + (int) ceil( $rest / $per_page );
+		}
+		return $posts;
+	},
+	10,
+	2
+);
+
+/**
+ * Raspon proizvoda na trenutnoj strani, uz promo pločicu na prvoj: array( od, do, po strani ).
+ */
+function carevna_page_range(): array {
+	$total    = (int) wc_get_loop_prop( 'total' );
+	$current  = max( 1, (int) wc_get_loop_prop( 'current_page' ) );
+	$per_page = (int) $GLOBALS['wp_query']->get( 'carevna_ppp' );
+	if ( ! $per_page ) {
+		$per_page = (int) wc_get_loop_prop( 'per_page' );
+		return array( ( $current - 1 ) * $per_page + 1, min( $total, $current * $per_page ), $per_page );
+	}
+	$first = $per_page - 1;
+	$from  = 1 === $current ? 1 : $first + ( $current - 2 ) * $per_page + 1;
+	$to    = min( $total, $first + ( $current - 1 ) * $per_page );
+	return array( $from, $to, $per_page );
+}
+
+/**
+ * Da li na ovoj strani ide promo pločica.
+ */
+function carevna_show_promo_tile(): bool {
+	return (bool) $GLOBALS['wp_query']->get( 'carevna_ppp' ) && 1 === max( 1, (int) wc_get_loop_prop( 'current_page' ) ) && (int) wc_get_loop_prop( 'total' ) > 2;
+}

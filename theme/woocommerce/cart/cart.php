@@ -135,7 +135,11 @@ carevna_breadcrumb();
 			<?php endif; ?>
 		</div>
 		<div class="sum-total"><span>Ukupno</span><span class="sum-total__value"><?php echo esc_html( carevna_format_price( $carevna_subtotal ) ); ?></span></div>
-		<p class="sum-note">Plaćaš pouzećem, kad paket stigne.</p>
+		<?php if ( function_exists( 'carevna_cart_is_mixed' ) && carevna_cart_is_mixed() ) : ?>
+			<p class="sum-split"><?php echo carevna_icon( 'truck', 18, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span>Porudžbina stiže u <strong>2 paketa</strong>, jer su komadi iz dva magacina. Dostavu plaćaš jednom, drugu plaćamo mi. Plaćanje je samo pouzećem.</span></p>
+		<?php else : ?>
+			<p class="sum-note">Plaćaš pouzećem, kad paket stigne.</p>
+		<?php endif; ?>
 		<a class="btn btn--dark btn--block cart-summary__cta hide-mobile checkout-button" href="<?php echo esc_url( wc_get_checkout_url() ); ?>">Nastavi na naplatu</a>
 		<a class="link-caps cart-summary__continue hide-mobile" href="<?php echo esc_url( $carevna_shop_url ); ?>">Nastavi kupovinu</a>
 		<ul class="sum-trust hide-mobile">

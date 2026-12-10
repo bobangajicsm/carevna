@@ -52,62 +52,32 @@ return array(
 		),
 	),
 
+	// Naslov, uvod i vodič su u inc/category-texts.php.
 	'categories' => array(
 		'ogrlice'   => array(
 			'name'  => 'Ogrlice',
-			'h1'    => 'Srebrne ogrlice',
 			'order' => 1,
 			'image' => '179fd7b25695ecce266ac899a218297d',
-			'desc'  => 'Tanki lančići, privesci i ogrlice sa cirkonima od srebra 925. Za svaki dan ili kao poklon, stižu u kutijici, a plaćaš kuriru kad paket stigne.',
-			'guide' => '<h2>Srebrne ogrlice za svaki dan</h2>
-<p>Tanka srebrna ogrlica je komad koji ne skidaš. Ide uz belu majicu, uz džemper i uz haljinu za slavu. Ovde su odgovori na tri pitanja koja nam najčešće postavljate.</p>
-<h3>Koju dužinu lanca da izabereš?</h3>
-<div class="guide-cards">
-<div class="guide-card"><p class="guide-card__big">40 cm</p><p>Leži uz vrat. Za tanke lančiće i male priveske.</p></div>
-<div class="guide-card"><p class="guide-card__big">45 cm</p><p>Najčešći izbor. Privezak pada tik ispod ključne kosti.</p></div>
-<div class="guide-card"><p class="guide-card__big">50 cm</p><p>Duža, lepo stoji preko džempera i uz dublji dekolte.</p></div>
-</div>
-<h3>Ogrlica kao poklon</h3>
-<p>Svaka ogrlica stiže u poklon kutijici sa karticom na kojoj pišemo tvoju poruku. Ako se ne dopadne, ima 14 dana da je vrati, bez objašnjavanja.</p>
-<h3>Kako da čuvaš srebro</h3>
-<p>Skini ogrlicu pre tuširanja, bazena i parfema. Čuvaj je u kutijici, a ako potamni, prebriši je mekom krpicom za srebro i opet sija.</p>',
 		),
 		'mindjuse'  => array(
 			'name'  => 'Minđuše',
-			'h1'    => 'Srebrne minđuše',
 			'order' => 2,
 			'image' => 'cd10ef21285a55fdb9464428f4bc21cb',
-			'desc'  => 'Karike, viseće minđuše i minđuše sa cirkonima od srebra 925. Lagane za ceo dan, stižu u kutijici, a plaćaš kuriru.',
-			'guide' => '<h2>Srebrne minđuše za svaki dan</h2>
-<p>Male karike za svaki dan, viseće za izlazak. Srebro 925 ne iritira uši kao jeftini metali.</p>
-<h3>Kako da čuvaš srebro</h3>
-<p>Skini minđuše pre tuširanja i spavanja. Čuvaj ih u kutijici, a ako potamne, prebriši ih mekom krpicom za srebro.</p>',
 		),
 		'narukvice' => array(
 			'name'  => 'Narukvice',
-			'h1'    => 'Srebrne narukvice',
 			'order' => 3,
 			'image' => '2bc98f1d37c8d9c363c93980a48d90bf',
-			'desc'  => 'Tanke i deblje narukvice od srebra 925, sa privescima i cirkonima. Stižu u kutijici, a plaćaš kuriru kad paket stigne.',
-			'guide' => '<h2>Srebrne narukvice</h2>
-<p>Narukvica je najlakši poklon jer ne moraš da znaš veličinu. Većina naših ima produžetak lanca od par centimetara.</p>',
 		),
 		'prstenje'  => array(
 			'name'  => 'Prstenje',
-			'h1'    => 'Srebrno prstenje',
 			'order' => 4,
 			'image' => 'f5cbc041ffb130c638fa08954501470b',
-			'desc'  => 'Prstenje od srebra 925, tanko za svaki dan ili sa cirkonom. Izaberi veličinu, a ako pogrešiš, menjamo je besplatno.',
-			'guide' => '<h2>Kako da izabereš veličinu prstena</h2>
-<p>Obmotaj konac oko prsta, izmeri dužinu u milimetrima i pogledaj tabelu veličina. Ako si između dve veličine, uzmi veću.</p>',
 		),
 		'pokloni'   => array(
 			'name'  => 'Pokloni',
-			'h1'    => 'Pokloni od srebra',
 			'order' => 5,
 			'image' => '20fa76d608851980506a6b0e86737727',
-			'desc'  => 'Pokloni za svaki budžet. Svaki komad stiže u poklon kutijici sa karticom na kojoj pišemo tvoju poruku.',
-			'guide' => '',
 		),
 	),
 

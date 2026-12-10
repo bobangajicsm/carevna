@@ -34,7 +34,7 @@ $carevna_options = apply_filters( 'woocommerce_catalog_orderby', array() );
 							<?php $carevna_id = 'f-' . $carevna_attr . '-' . $carevna_term->slug; ?>
 							<label class="check" for="<?php echo esc_attr( $carevna_id ); ?>">
 								<input id="<?php echo esc_attr( $carevna_id ); ?>" type="checkbox" name="filter_<?php echo esc_attr( $carevna_attr ); ?>[]" value="<?php echo esc_attr( $carevna_term->slug ); ?>" <?php checked( in_array( $carevna_term->slug, $carevna_group['selected'], true ) ); ?>>
-								<span><?php echo esc_html( $carevna_term->name ); ?></span>
+								<span><?php echo esc_html( mb_strtoupper( mb_substr( $carevna_term->name, 0, 1 ) ) . mb_substr( $carevna_term->name, 1 ) ); ?></span>
 							</label>
 						<?php endforeach; ?>
 					</div>

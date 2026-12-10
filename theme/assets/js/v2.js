@@ -86,3 +86,56 @@
 		update();
 	});
 })();
+
+/* Galerija proizvoda: sličice, strelice, brojač; video se pušta kad je na ekranu. */
+(function () {
+	var root = document.querySelector('.js-pdp-gallery');
+	if (!root) { return; }
+	var track = root.querySelector('.js-pdp-track');
+	var slides = Array.prototype.slice.call(track.children);
+	var thumbs = Array.prototype.slice.call(root.querySelectorAll('.js-pdp-thumb'));
+	var prev = root.querySelector('.js-pdp-prev');
+	var next = root.querySelector('.js-pdp-next');
+	var indexEl = root.querySelector('.js-pdp-index');
+	var current = -1;
+
+	function go(i) {
+		i = Math.max(0, Math.min(slides.length - 1, i));
+		track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
+	}
+	function sync() {
+		var i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+		if (i === current) { return; }
+		current = i;
+		if (indexEl) { indexEl.textContent = i + 1; }
+		if (prev) { prev.disabled = i <= 0; }
+		if (next) { next.disabled = i >= slides.length - 1; }
+		thumbs.forEach(function (t, n) {
+			t.classList.toggle('is-active', n === i);
+			t.setAttribute('aria-selected', n === i ? 'true' : 'false');
+			if (n === i && t.parentNode.scrollWidth > t.parentNode.clientWidth) {
+				t.parentNode.scrollTo({ left: t.offsetLeft - 16, behavior: 'smooth' });
+			}
+		});
+		slides.forEach(function (s, n) {
+			var v = s.querySelector('video');
+			if (!v) { return; }
+			if (n === i) { v.preload = 'auto'; var p = v.play(); if (p && p.catch) { p.catch(function () {}); } } else { v.pause(); }
+		});
+	}
+	var ticking = false;
+	track.addEventListener('scroll', function () {
+		if (ticking) { return; }
+		ticking = true;
+		requestAnimationFrame(function () { ticking = false; sync(); });
+	}, { passive: true });
+	thumbs.forEach(function (t) { t.addEventListener('click', function () { go(Number(t.dataset.i)); }); });
+	if (prev) { prev.addEventListener('click', function () { go(current - 1); }); }
+	if (next) { next.addEventListener('click', function () { go(current + 1); }); }
+	track.addEventListener('keydown', function (e) {
+		if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
+		if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }
+	});
+	window.addEventListener('resize', function () { track.scrollLeft = Math.max(0, current) * track.clientWidth; });
+	sync();
+})();

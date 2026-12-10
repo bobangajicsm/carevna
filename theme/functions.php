@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CAREVNA_VERSION', '0.4.0' );
+define( 'CAREVNA_VERSION', '0.5.0' );
 define( 'CAREVNA_DIR', get_template_directory() );
 define( 'CAREVNA_URI', get_template_directory_uri() );
 

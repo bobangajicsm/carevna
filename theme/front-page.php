@@ -123,7 +123,7 @@ $carevna_gift_url = $carevna_gifts ? get_term_link( $carevna_gifts ) : $carevna_
 				<p class="brand-msg__l1">nakit koji se</p>
 				<p class="brand-msg__l2">ne čuva</p>
 				<p class="brand-msg__l3">za posebne prilike</p>
-				<p class="brand-msg__lead"><span class="hide-mobile">Biramo srebrne komade koje nosiš svaki dan: na posao, na kafu, na slavu. I na posebne prilike, naravno.</span><span class="show-mobile">Na posao, na kafu, na slavu. I na posebne prilike, naravno.</span></p>
+				<p class="brand-msg__lead"><span class="hide-mobile">Biramo komade koje nosiš svaki dan: na posao, na kafu, na slavu. I na posebne prilike, naravno.</span><span class="show-mobile">Na posao, na kafu, na slavu. I na posebne prilike, naravno.</span></p>
 				<a class="btn btn--light" href="<?php echo esc_url( $carevna_shop ); ?>">Pogledaj nakit</a>
 			</div>
 		</div>

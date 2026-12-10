@@ -168,10 +168,23 @@ function carevna_trust_strip(): void {
  * Naslov prodavnice (sve kategorije / Novo).
  */
 function carevna_shop_title(): string {
-	// phpcs:ignore WordPress.Security.NonceVerification
+	// phpcs:disable WordPress.Security.NonceVerification
+	if ( ! empty( $_GET['akcija'] ) ) {
+		return 'Akcija';
+	}
+	$titles = array(
+		'srebro-925'     => 'Srebrni nakit',
+		'zlato'          => 'Zlatni nakit',
+		'hirurski-celik' => 'Nakit od hirurškog čelika',
+	);
+	$mat = isset( $_GET['filter_materijal'] ) ? sanitize_title( wp_unslash( $_GET['filter_materijal'] ) ) : '';
+	if ( isset( $titles[ $mat ] ) ) {
+		return $titles[ $mat ];
+	}
 	if ( isset( $_GET['orderby'] ) && 'date' === $_GET['orderby'] ) {
 		return 'Novo';
 	}
+	// phpcs:enable
 	return 'Sav nakit';
 }
 

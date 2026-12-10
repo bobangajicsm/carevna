@@ -115,7 +115,7 @@ $carevna_channels = array(
 	<section class="container seller" aria-labelledby="seller-title">
 		<div class="seller__intro">
 			<h2 class="seller__title" id="seller-title">Podaci o prodavcu</h2>
-			<p class="seller__text">Carevna je online prodavnica srebrnog nakita. Šaljemo širom Srbije.</p>
+			<p class="seller__text">Carevna je online prodavnica nakita. Šaljemo širom Srbije.</p>
 		</div>
 		<dl class="seller__data">
 			<dt>Naziv</dt><dd><?php echo esc_html( carevna_opt( 'biz_name' ) ); ?></dd>

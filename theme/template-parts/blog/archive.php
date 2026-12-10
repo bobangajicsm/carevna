@@ -22,7 +22,7 @@ if ( $carevna_current instanceof WP_Term ) {
 	$carevna_lead   = '';
 } else {
 	$carevna_script = 'saveti, pokloni, nega';
-	$carevna_title  = 'Blog o srebrnom nakitu';
+	$carevna_title  = 'Blog o nakitu';
 	$carevna_lead   = 'Kako da čuvaš srebro, koju dužinu da izabereš i šta da pokloniš.';
 }
 $carevna_topics = carevna_blog_topics_list();

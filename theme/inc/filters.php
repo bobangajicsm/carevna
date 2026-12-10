@@ -1,6 +1,6 @@
 <?php
 /**
- * Filteri u kategoriji: vrsta, cena, dužina lanca / veličina, sortiranje.
+ * Filteri u kategoriji: materijal, vrsta, cena, dužina lanca / veličina, sortiranje.
  * Koristi ugrađeno WooCommerce filtriranje (?filter_vrsta=..., ?min_price=..., ?orderby=...).
  *
  * @package carevna
@@ -13,6 +13,7 @@ defined( 'ABSPATH' ) || exit;
  */
 function carevna_filter_attributes(): array {
 	return array(
+		'materijal' => 'Materijal',
 		'vrsta'    => 'Vrsta',
 		'duzina'   => 'Dužina lanca',
 		'velicina' => 'Veličina',
@@ -124,6 +125,13 @@ function carevna_filter_groups(): array {
 }
 
 /**
+ * Da li u ovoj kategoriji ima proizvoda na akciji.
+ */
+function carevna_context_has_sale(): bool {
+	return (bool) array_intersect( carevna_context_product_ids(), wc_get_product_ids_on_sale() );
+}
+
+/**
  * Broj aktivnih filtera (za oznaku na dugmetu).
  */
 function carevna_active_filter_count(): int {
@@ -162,12 +170,14 @@ function carevna_quick_chips(): array {
 	$has_attr = (bool) WC_Query::get_layered_nav_chosen_attributes();
 	// phpcs:enable
 
+	$mat       = isset( $_GET['filter_materijal'] ) ? (string) wp_unslash( $_GET['filter_materijal'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	$sale      = ! empty( $_GET['akcija'] ); // phpcs:ignore WordPress.Security.NonceVerification
 	$all_label = is_product_category() ? 'Sve ' . mb_strtolower( get_queried_object()->name ) : 'Sve';
 	$chips     = array(
 		array(
 			'label'  => $all_label,
 			'url'    => add_query_arg( $keep, $base ),
-			'active' => ! $has_attr && '' === $max && '' === $min,
+			'active' => ! $has_attr && '' === $max && '' === $min && ! $sale,
 		),
 	);
 	$groups = carevna_filter_groups();
@@ -180,10 +190,25 @@ function carevna_quick_chips(): array {
 			);
 		}
 	}
-	$chips[] = array(
-		'label'  => 'Do 4.000 din',
-		'url'    => add_query_arg( array_merge( $keep, array( 'max_price' => 4000 ) ), $base ),
-		'active' => '4000' === $max && '' === $min && ! $has_attr,
-	);
+	// Materijali kao na canvasu: čelik, srebro, zlato (samo ako ih ima u ovoj kategoriji).
+	if ( isset( $groups['materijal'] ) ) {
+		$present = wp_list_pluck( $groups['materijal']['terms'], 'name', 'slug' );
+		foreach ( array( 'hirurski-celik', 'srebro-925', 'zlato' ) as $slug ) {
+			if ( isset( $present[ $slug ] ) ) {
+				$chips[] = array(
+					'label'  => $present[ $slug ],
+					'url'    => add_query_arg( array_merge( $keep, array( 'filter_materijal' => $slug ) ), $base ),
+					'active' => $mat === $slug,
+				);
+			}
+		}
+	}
+	if ( carevna_context_has_sale() ) {
+		$chips[] = array(
+			'label'  => 'Na akciji',
+			'url'    => add_query_arg( array_merge( $keep, array( 'akcija' => 1 ) ), $base ),
+			'active' => $sale,
+		);
+	}
 	return $chips;
 }

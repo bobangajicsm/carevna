@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  * Opis sajta za početnu (i kad nema ničeg boljeg).
  */
 function carevna_seo_site_description(): string {
-	return 'Srebrni nakit 925: ogrlice, minđuše, narukvice i prstenje. Poklon kutijica gratis, plaćanje pouzećem i dostava širom Srbije.';
+	return 'Nakit za svaki dan i za poklon: ogrlice, minđuše, narukvice i prstenje od hirurškog čelika, srebra i zlata. Plaćanje pouzećem, dostava širom Srbije.';
 }
 
 /**
@@ -71,10 +71,10 @@ function carevna_seo_context(): array {
 		$image = (int) get_term_meta( $term->term_id, 'thumbnail_id', true );
 		$url   = get_term_link( $term );
 	} elseif ( function_exists( 'is_shop' ) && is_shop() && ! is_search() ) {
-		$desc = 'Sav srebrni nakit na jednom mestu: ogrlice, minđuše, narukvice i prstenje od srebra 925. Plaćanje pouzećem, poklon kutijica gratis.';
+		$desc = 'Sav nakit na jednom mestu: ogrlice, minđuše, narukvice i prstenje od hirurškog čelika, srebra i zlata. Plaćanje pouzećem, dostava gratis od 4.000 din.';
 		$url  = get_permalink( wc_get_page_id( 'shop' ) );
 	} elseif ( is_home() ) {
-		$desc = 'Kako da čuvaš srebro, koju dužinu ogrlice da izabereš i šta da pokloniš. Saveti o srebrnom nakitu, kratko i jasno.';
+		$desc = 'Kako da čuvaš nakit, koju dužinu ogrlice da izabereš i šta da pokloniš. Saveti o nakitu, kratko i jasno.';
 		$url  = carevna_blog_url();
 	} elseif ( is_category() || is_tag() ) {
 		$term = get_queried_object();
@@ -98,7 +98,7 @@ function carevna_seo_context(): array {
 	return array( $desc, $image, $type, is_wp_error( $url ) ? '' : (string) $url );
 }
 
-// Naslov kartice: kategorija po svom H1 ("Srebrne ogrlice"), prodavnica i pretraga na srpskom.
+// Naslov kartice: kategorija po svom H1 ("Ogrlice"), prodavnica i pretraga na srpskom.
 add_filter(
 	'document_title_parts',
 	static function ( $parts ) {
@@ -108,11 +108,11 @@ add_filter(
 				$parts['title'] = $h1;
 			}
 		} elseif ( function_exists( 'is_shop' ) && is_shop() && ! is_search() ) {
-			$parts['title'] = 'Novo' === carevna_shop_title() ? 'Novo u ponudi' : 'Sav srebrni nakit';
+			$parts['title'] = 'Novo' === carevna_shop_title() ? 'Novo u ponudi' : carevna_shop_title();
 		} elseif ( is_search() ) {
 			$parts['title'] = 'Pretraga: ' . get_search_query( false );
 		} elseif ( is_home() ) {
-			$parts['title'] = 'Blog o srebrnom nakitu';
+			$parts['title'] = 'Blog o nakitu';
 		} elseif ( is_404() ) {
 			$parts['title'] = 'Stranica ne postoji';
 		}

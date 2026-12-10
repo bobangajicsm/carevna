@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  */
 function carevna_settings_fields(): array {
 	return array(
-		'delivery_time' => array( 'Rok isporuke (npr. 1–2 radna dana)', '1–2 radna dana', 'text' ),
+		'delivery_time' => array( 'Rok isporuke (npr. 2–3 radna dana)', '2–3 radna dana', 'text' ),
 		'viber'         => array( 'Viber broj (npr. +38164...)', '', 'text' ),
 		'phone'         => array( 'Telefon za prikaz', '[Telefon]', 'text' ),
 		'email'         => array( 'Email', '[Email]', 'text' ),

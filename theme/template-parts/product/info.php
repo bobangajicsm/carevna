@@ -14,17 +14,19 @@ $variation = carevna_variation_attribute( $product );
 $map       = $variation ? carevna_variation_map( $product, $variation['taxonomy'] ) : array();
 $hints     = carevna_variation_hints();
 $selected  = $variation ? $variation['default'] : '';
-$price     = $variation && isset( $map[ $selected ] ) ? $map[ $selected ]['price'] : wp_strip_all_tags( carevna_card_price( $product ) );
+$on_sale   = ! $variation && $product->is_on_sale() && $product->get_regular_price();
+$price     = $variation && isset( $map[ $selected ] ) ? $map[ $selected ]['price'] : ( $on_sale ? carevna_format_price( (float) $product->get_price() ) : wp_strip_all_tags( carevna_card_price( $product ) ) );
 $var_id    = $variation && isset( $map[ $selected ] ) ? $map[ $selected ]['id'] : 0;
 $is_ring   = $variation && 'pa_velicina' === $variation['taxonomy'];
 $in_stock  = $product->is_in_stock();
+$delivery  = carevna_opt( 'delivery_time' );
 
 $accordion = array(
 	'opis'    => array( 'Opis', '' ),
 	'spec'    => array( 'Specifikacije', '' ),
 	'dostava' => array( 'Dostava i plaćanje', '' ),
 	'povrat'  => array( 'Povrat i zamena', '' ),
-	'nega'    => array( 'Nega srebra', '' ),
+	'nega'    => array( 'Nega nakita', '' ),
 );
 ?>
 <div class="pdp-info">
@@ -38,8 +40,13 @@ $accordion = array(
 		<?php endif; ?>
 		<a class="pdp-info__reviews" href="#recenzije"><?php echo esc_html( carevna_review_summary( $product ) ); ?></a>
 		<div class="pdp-info__price-row">
-			<p class="pdp-info__price js-price"><?php echo esc_html( $price ); ?></p>
+			<?php if ( $on_sale ) : ?>
+				<p class="pdp-info__price pdp-info__price--sale"><span class="js-price"><?php echo esc_html( $price ); ?></span><s><?php echo esc_html( carevna_format_price( (float) $product->get_regular_price() ) ); ?></s></p>
+			<?php else : ?>
+				<p class="pdp-info__price js-price"><?php echo esc_html( $price ); ?></p>
+			<?php endif; ?>
 			<p class="pdp-info__cod"><span class="hide-mobile">Plaćaš pouzećem, kad paket stigne.</span><span class="show-mobile">Plaćaš pouzećem</span></p>
+			<p class="pdp-info__stock<?php echo $in_stock ? '' : ' is-out'; ?>"><span aria-hidden="true"></span><?php echo esc_html( $in_stock ? 'Na stanju · šaljemo za ' . $delivery : 'Trenutno nema na stanju' ); ?></p>
 		</div>
 	</div>
 
@@ -97,10 +104,10 @@ $accordion = array(
 
 	<ul class="pdp-trust">
 		<li><?php echo carevna_icon( 'cash', 18, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Plaćanje pouzećem</li>
-		<li><?php echo carevna_icon( 'truck', 18, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Šaljemo za 1–2 radna dana</li>
-		<li><?php echo carevna_icon( 'gift', 18, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Poklon kutijica i kartica gratis</li>
+		<li><?php echo carevna_icon( 'clock', 18, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Šaljemo za <?php echo esc_html( $delivery ); ?></li>
+		<li><?php echo carevna_icon( 'gift', 18, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Poklon kutijica gratis</li>
 		<li><?php echo carevna_icon( 'return', 18, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Povrat 14 dana, bez objašnjavanja</li>
-		<li><?php echo carevna_icon( 'medal', 18, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Srebro 925 sa žigom</li>
+		<li><?php echo carevna_icon( 'truck', 18, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Besplatna dostava od <?php echo esc_html( carevna_free_shipping_label() ); ?> din</li>
 	</ul>
 
 	<div class="accordion">
@@ -108,11 +115,12 @@ $accordion = array(
 			<summary class="accordion__head">Opis<?php echo carevna_icon( 'right', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></summary>
 			<div class="accordion__body">
 				<?php
-				$short = $product->get_short_description();
-				if ( $short ) {
-					echo wp_kses_post( wpautop( $short ) );
+				// Opis je pun tekst; kratki opis samo ako opisa nema (kod Linea proizvoda je kratki = prva rečenica opisa).
+				if ( '' !== trim( wp_strip_all_tags( $product->get_description() ) ) ) {
+					the_content();
+				} else {
+					echo wp_kses_post( wpautop( $product->get_short_description() ) );
 				}
-				the_content();
 				?>
 			</div>
 		</details>
@@ -128,7 +136,7 @@ $accordion = array(
 			<summary class="accordion__head">Dostava i plaćanje<?php echo carevna_icon( 'right', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></summary>
 			<div class="accordion__body">
 				<p>Plaćaš pouzećem, kuriru kad paket stigne.</p>
-				<p>Šaljemo širom Srbije, paket stiže za 1–2 radna dana. Dostava je besplatna za porudžbine preko <?php echo esc_html( carevna_free_shipping_label() ); ?> din.</p>
+				<p>Šaljemo širom Srbije, paket stiže za <?php echo esc_html( $delivery ); ?>. Dostava je besplatna za porudžbine od <?php echo esc_html( carevna_free_shipping_label() ); ?> din.</p>
 			</div>
 		</details>
 		<details class="accordion__item">
@@ -138,9 +146,9 @@ $accordion = array(
 			</div>
 		</details>
 		<details class="accordion__item">
-			<summary class="accordion__head">Nega srebra<?php echo carevna_icon( 'right', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></summary>
+			<summary class="accordion__head">Nega nakita<?php echo carevna_icon( 'right', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></summary>
 			<div class="accordion__body">
-				<p>Skini nakit pre tuširanja, bazena i parfema. Čuvaj ga u kutijici, a ako potamni, prebriši ga mekom krpicom za srebro.</p>
+				<p>Skini nakit pre tuširanja, bazena i parfema i čuvaj ga u kutijici da se ne ogrebe. Srebro koje potamni prebriši mekom krpicom.</p>
 			</div>
 		</details>
 	</div>
