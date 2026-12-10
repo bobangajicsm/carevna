@@ -25,6 +25,7 @@ function carevna_supplier_fields(): array {
 		'mb'             => array( 'Matični broj', 'text', '' ),
 		'email'          => array( 'Mejl za porudžbine', 'email', 'Ovde stiže porudžbina sa stavkama ovog dobavljača.' ),
 		'email_cc'       => array( 'Kopija mejla', 'email', 'Npr. kontakt@carevna.rs, da Tijana vidi svaku porudžbinu.' ),
+		'mail_live'      => array( 'Šalji porudžbine dobavljaču', 'checkbox', 'Dok nije uključeno, mejl porudžbine ide samo na kopiju (nama), označen kao PROBA. Uključi kad pustimo sajt.' ),
 		'prefix'         => array( 'Prefiks šifre', 'text', 'Npr. LN. Šifra proizvoda postaje LN-LCL0010GAM, pa se šifre dva dobavljača nikad ne sudare.' ),
 		'rebate'         => array( 'Rabat (%)', 'number', 'Naš procenat od prodaje, osim kad važi izuzetak ispod.' ),
 		'rebate_rules'   => array( 'Izuzeci rabata', 'textarea', 'Po jedan u redu, važi prvi koji odgovara: kategorija, materijal ili brend = procenat. Npr. "zlatne-narukvice = 30", "lotus = 10", "zlato = 10".' ),

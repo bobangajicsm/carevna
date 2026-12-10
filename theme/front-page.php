@@ -25,7 +25,6 @@ $carevna_gift_url = $carevna_gifts ? get_term_link( $carevna_gifts ) : $carevna_
 		<div class="hero2__veil" aria-hidden="true"></div>
 		<div class="container hero2__inner">
 			<div class="hero2__text">
-				<p class="hero2__eyebrow">Čelik, srebro i zlato<span class="hide-mobile"> · Šaljemo širom Srbije</span></p>
 				<h1 class="hero2__title">Sitnice koje sijaju <em>svaki dan.</em></h1>
 				<p class="hero2__lead"><span class="hide-mobile">Ogrlice, minđuše, narukvice i prstenje. </span>Stižu u poklon kutijici, bez doplate.</p>
 				<div class="hero2__actions">

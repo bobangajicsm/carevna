@@ -42,6 +42,8 @@ function carevna_blocks( array $parts ): string {
 			$thead = '<thead><tr>' . implode( '', array_map( static fn( $c ) => "<th>{$c}</th>", $head ) ) . '</tr></thead>';
 			$tbody = '<tbody>' . implode( '', array_map( static fn( $r ) => '<tr>' . implode( '', array_map( static fn( $c ) => "<td>{$c}</td>", $r ) ) . '</tr>', $value ) ) . '</tbody>';
 			$out[] = "<!-- wp:table -->\n<figure class=\"wp-block-table\"><table>{$thead}{$tbody}</table></figure>\n<!-- /wp:table -->";
+		} elseif ( 'raw' === $type ) {
+			$out[] = "<!-- wp:shortcode -->\n{$value}\n<!-- /wp:shortcode -->";
 		} elseif ( 'note' === $type ) {
 			$out[] = "<!-- wp:paragraph {\"className\":\"is-note\"} -->\n<p class=\"is-note\">{$value}</p>\n<!-- /wp:paragraph -->";
 		} else {

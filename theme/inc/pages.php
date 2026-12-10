@@ -17,7 +17,7 @@ function carevna_faq(): array {
 
 	return array(
 		array( 'Kako se plaća?', 'Plaćaš pouzećem, kuriru kad ti donese paket. Ništa ne plaćaš unapred.' ),
-		array( 'Koliko traje dostava?', sprintf( 'Šaljemo širom Srbije, paket stiže za %s. Dostava je besplatna za porudžbine preko %s din.', esc_html( $delivery ), esc_html( $free ) ) ),
+		array( 'Koliko traje dostava?', sprintf( 'Šaljemo širom Srbije, paket stiže za %s. Dostava je besplatna za porudžbine od %s din.', esc_html( $delivery ), esc_html( $free ) ) ),
 		array( 'Mogu li da vratim ili zamenim nakit?', 'Možeš, imaš 14 dana, bez objašnjavanja. Piši nam na Viber ili email i šaljemo ti uputstvo.' ),
 		array( 'Od čega je nakit?', 'Od hirurškog čelika, srebra 925, zlata i mesinga. Materijal piše kod svakog proizvoda, ispod naziva.' ),
 		array( 'Kako da znam koja mi veličina prstena treba?', sprintf( 'Pogledaj <a href="%s">vodič za veličine prstena</a> ili nam pošalji obim prsta u milimetrima na Viber, pa ćemo ti reći koju da izabereš.', esc_url( $rings ) ) ),

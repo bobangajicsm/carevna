@@ -51,6 +51,21 @@ function carevna_launch_placeholder_count( string $type ): int {
 }
 
 /**
+ * Da li je kod svih spoljnih dobavljača uključeno slanje porudžbina.
+ */
+function carevna_launch_supplier_mail_live(): bool {
+	if ( ! function_exists( 'carevna_suppliers' ) ) {
+		return true;
+	}
+	foreach ( array_keys( carevna_suppliers() ) as $id ) {
+		if ( 'yes' !== carevna_supplier_get( $id, 'own_stock' ) && 'yes' !== carevna_supplier_get( $id, 'mail_live' ) ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
  * Stavke: [ključ, naziv, objašnjenje, link, status (true/false, null = ručno), opciono].
  */
 function carevna_launch_items(): array {
@@ -94,11 +109,13 @@ function carevna_launch_items(): array {
 
 	return array(
 		array( 'biz', 'Podaci radnje', 'Naziv preduzetnika, PIB, matični broj i adresa. Pojavljuju se u footeru, na Kontaktu i u pravnim tekstovima.', $customize, carevna_launch_filled( 'biz_name' ) && carevna_launch_filled( 'biz_pib' ) && carevna_launch_filled( 'biz_mb' ) && carevna_launch_filled( 'biz_address' ), false ),
-		array( 'contact', 'Telefon, Viber, radno vreme, Instagram', 'Dugmad „Piši na Viber“ rade tek kad je upisan Viber broj.', $customize, carevna_launch_filled( 'phone' ) && carevna_launch_filled( 'viber' ) && carevna_launch_filled( 'hours' ) && carevna_launch_filled( 'instagram' ), false ),
+		array( 'contact', 'Viber i Instagram', 'Dugmad „Piši na Viber“ rade tek kad je upisan Viber broj. Radno vreme nije obavezno.', $customize, carevna_launch_filled( 'phone' ) && carevna_launch_filled( 'viber' ) && carevna_launch_filled( 'instagram' ), false ),
 		array( 'courier', 'Kurirska služba i cena dostave', 'Upiši naziv kurira na strani Dostava i plaćanje i proveri cenu i iznos za besplatnu dostavu u WooCommerce → Podešavanja → Dostava.', $admin . 'admin.php?page=wc-settings&tab=shipping', ! carevna_launch_page_has( 'dostava-i-placanje', '[NAZIV KURIRSKE SLUŽBE]' ) && ( ! function_exists( 'carevna_flat_shipping_cost' ) || carevna_flat_shipping_cost() > 0 ), false ),
 		array( 'about', 'Priča na strani O nama', 'Dve-tri rečenice umesto teksta u zagradama.', $admin . 'post.php?action=edit&post=' . (int) ( get_page_by_path( 'o-nama' )->ID ?? 0 ), ! carevna_launch_page_has( 'o-nama', '[Ovde ide' ), false ),
 		array( 'products', 'Pravi proizvodi', 'Ubaci prave proizvode, pa obriši probne (dugme ispod). Probnih trenutno: ' . $placeholder_products . '.', $admin . 'edit.php?post_type=product', 0 === $placeholder_products && $real_products > 0, false ),
-		array( 'photos', 'Prave fotke na početnoj i u kategorijama', 'Fotke početne: Izgled → Prilagodi → Početna: fotke. Fotke kategorija: Proizvodi → Kategorije. Posle toga mogu da se obrišu probne fotke.', admin_url( 'customize.php?autofocus[section]=carevna_home' ), $photos, false ),
+		array( 'sync', 'Ceo Linea katalog i noćna sinhronizacija', 'WooCommerce → Sinhronizacija: cela sinhronizacija završena (sa fotkama) i uključeno „Svako veče u 21h“.', $admin . 'admin.php?page=carevna-sync', 'yes' === get_option( 'carevna_sync_auto_linea' ) && $real_products > 0, false ),
+		array( 'featured', 'Izdvojeni proizvodi za „Najomiljenije“', 'Proizvodi → zvezdica kod 4–8 komada koje želimo na početnoj.', $admin . 'edit.php?post_type=product', count( wc_get_featured_product_ids() ) >= 4, false ),
+		array( 'suppliermail', 'Mejl porudžbina Lineji uključen', 'WooCommerce → Dobavljači → Linea → „Šalji porudžbine dobavljaču“. Uključi tek posle probne porudžbine.', $admin . 'edit.php?post_type=' . CAREVNA_SUPPLIER_CPT, carevna_launch_supplier_mail_live(), false ),
 		array( 'posts', 'Probne objave na blogu', 'Obriši ih ili prepravi u svoje tekstove (dugme ispod briše samo probne).', $admin . 'edit.php', 0 === carevna_launch_placeholder_count( 'post' ) ? true : null, false ),
 		array( 'legal', 'Pravni tekstovi pregledani', 'Neka pravnik ili knjigovođa pogleda Uslove kupovine, Politiku privatnosti i Povrat i zamenu.', get_permalink( (int) get_option( 'woocommerce_terms_page_id' ) ), null, false ),
 		array( 'pixel', 'Meta piksel', 'ID piksela iz Meta Events Managera, ako ćete oglašavati na Instagramu i Facebooku. Traka za kolačiće se tada pojavljuje sama.', $customize, carevna_launch_filled( 'meta_pixel' ) ? true : null, true ),
@@ -208,5 +225,96 @@ add_action(
 				echo '</ul><p><a class="button button-primary" href="' . esc_url( admin_url( 'tools.php?page=carevna-tools#pustanje' ) ) . '">Otvori listu</a></p>';
 			}
 		);
+	}
+);
+
+/*
+ * Podaci za lansiranje (dec 2026): Viber, mreže, mejl za porudžbine. Upisuje samo prazna polja
+ * ili placeholdere u zagradama, pa se ništa ručno upisano ne gazi.
+ */
+add_action(
+	'admin_init',
+	static function () {
+		if ( (int) get_option( 'carevna_launch_v', 0 ) >= 1 ) {
+			return;
+		}
+		update_option( 'carevna_launch_v', 1 );
+
+		if ( 'carevna' === get_stylesheet() ) {
+			$mods = array(
+				'viber'     => '+381606645525',
+				'phone'     => '060 664 5525',
+				'email'     => 'kontakt@carevna.rs',
+				'instagram' => 'https://www.instagram.com/carevna.rs/',
+				'facebook'  => 'https://www.facebook.com/carevna.rs',
+				'tiktok'    => 'https://www.tiktok.com/@carevna.rs',
+			);
+			foreach ( $mods as $key => $value ) {
+				$current = trim( (string) get_theme_mod( 'carevna_' . $key, '' ) );
+				if ( '' === $current || 0 === strpos( $current, '[' ) ) {
+					set_theme_mod( 'carevna_' . $key, $value );
+				}
+			}
+		}
+
+		// Footer: prave adrese mreža umesto opštih, i Facebook posle Instagrama.
+		$menu = wp_get_nav_menu_object( 'footer-carevna' );
+		if ( $menu ) {
+			$items = wp_get_nav_menu_items( $menu->term_id );
+			$urls  = array(
+				'https://www.instagram.com/' => 'https://www.instagram.com/carevna.rs/',
+				'https://www.tiktok.com/'    => 'https://www.tiktok.com/@carevna.rs',
+			);
+			$has_fb = false;
+			$insta  = null;
+			foreach ( (array) $items as $item ) {
+				if ( isset( $urls[ $item->url ] ) ) {
+					update_post_meta( $item->ID, '_menu_item_url', $urls[ $item->url ] );
+				}
+				if ( false !== strpos( $item->url, 'facebook.com' ) ) {
+					$has_fb = true;
+				}
+				if ( 'Instagram' === $item->title ) {
+					$insta = $item;
+				}
+			}
+			if ( ! $has_fb ) {
+				wp_update_nav_menu_item(
+					$menu->term_id,
+					0,
+					array(
+						'menu-item-title'    => 'Facebook',
+						'menu-item-url'      => 'https://www.facebook.com/carevna.rs',
+						'menu-item-type'     => 'custom',
+						'menu-item-status'   => 'publish',
+						'menu-item-position' => $insta ? (int) $insta->menu_order + 1 : 0,
+					)
+				);
+			}
+		}
+		// Stavka "Nega srebra" u footeru prati novi naslov strane.
+		$help = wp_get_nav_menu_object( 'footer-pomoc' );
+		if ( $help ) {
+			foreach ( (array) wp_get_nav_menu_items( $help->term_id ) as $item ) {
+				if ( 'Nega srebra' === $item->title ) {
+					wp_update_post( array( 'ID' => $item->ID, 'post_title' => 'Nega nakita' ) );
+				}
+			}
+		}
+
+		// Woo mejlovi: porudžbine stižu na kontakt@carevna.rs, a kupcima mejl ide od Carevne.
+		$admin = (string) get_option( 'admin_email' );
+		foreach ( array( 'woocommerce_new_order_settings', 'woocommerce_cancelled_order_settings', 'woocommerce_failed_order_settings' ) as $opt ) {
+			$settings = (array) get_option( $opt, array() );
+			if ( empty( $settings['recipient'] ) || $admin === $settings['recipient'] ) {
+				$settings['recipient'] = 'kontakt@carevna.rs';
+				update_option( $opt, $settings );
+			}
+		}
+		$from = (string) get_option( 'woocommerce_email_from_address', '' );
+		if ( '' === $from || $admin === $from ) {
+			update_option( 'woocommerce_email_from_address', 'kontakt@carevna.rs' );
+		}
+		update_option( 'woocommerce_email_from_name', 'Carevna' );
 	}
 );

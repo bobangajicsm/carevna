@@ -19,6 +19,7 @@ function carevna_settings_fields(): array {
 		'email'         => array( 'Email', '[Email]', 'text' ),
 		'hours'         => array( 'Radno vreme', '[Radno vreme]', 'text' ),
 		'instagram'     => array( 'Instagram URL', '', 'url' ),
+		'facebook'      => array( 'Facebook URL', '', 'url' ),
 		'tiktok'        => array( 'TikTok URL', '', 'url' ),
 		'meta_pixel'    => array( 'Meta piksel ID (Facebook/Instagram oglasi, samo broj)', '', 'text' ),
 		'ga4'           => array( 'Google Analytics 4 ID (G-XXXXXXX)', '', 'text' ),

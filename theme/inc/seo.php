@@ -183,7 +183,7 @@ add_action(
 		// Schema: prodavnica i sajt (početna), putanja (ostale strane).
 		$schema = array();
 		if ( is_front_page() ) {
-			$same_as = array_values( array_filter( array( carevna_opt( 'instagram' ), carevna_opt( 'tiktok' ) ) ) );
+			$same_as = array_values( array_filter( array( carevna_opt( 'instagram' ), carevna_opt( 'facebook' ), carevna_opt( 'tiktok' ) ) ) );
 			$email   = carevna_opt( 'email' );
 			$store   = array(
 				'@type'       => 'OnlineStore',

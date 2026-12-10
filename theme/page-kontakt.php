@@ -21,10 +21,12 @@ $carevna_has_email = ! carevna_is_placeholder( $carevna_email ) && is_email( $ca
 
 // Kanali: [klasa, ikona, naziv, vrednost, link, poziv ili napomena, da li je napomena].
 $carevna_channels = array(
-	array( 'contact-card--dark', 'chat', 'Viber i WhatsApp', $carevna_phone, $carevna_viber ? 'viber://chat?number=' . rawurlencode( $carevna_viber ) : '#kontakt-forma', 'Otvori Viber', false ),
+	array( 'contact-card--dark', 'chat', 'Viber', $carevna_phone, $carevna_viber ? 'viber://chat?number=' . rawurlencode( $carevna_viber ) : '#kontakt-forma', 'Otvori Viber', false ),
 	array( 'contact-card--sand', 'mail', 'Email', $carevna_email, $carevna_has_email ? 'mailto:' . $carevna_email : '#kontakt-forma', 'Piši nam', false ),
 	array( 'contact-card--blush', 'instagram', 'Instagram', $carevna_handle ? $carevna_handle : '[Instagram]', $carevna_insta, 'Piši u DM', false ),
-	array( 'contact-card--line', 'clock', 'Radno vreme', $carevna_hours, '', 'Porudžbine primamo 0–24.', true ),
+	carevna_is_placeholder( $carevna_hours ) || '' === trim( $carevna_hours )
+		? array( 'contact-card--line', 'clock', 'Porudžbine', 'Primamo 0–24', '', 'Šaljemo radnim danima.', true )
+		: array( 'contact-card--line', 'clock', 'Radno vreme', $carevna_hours, '', 'Porudžbine primamo 0–24.', true ),
 );
 ?>
 <main id="main" class="site-main contact">
