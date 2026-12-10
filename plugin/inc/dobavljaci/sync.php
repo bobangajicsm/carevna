@@ -397,6 +397,7 @@ function carevna_sync_admin_page() {
 		'cena'       => 'Promenjena cena',
 		'ugaseno'    => 'Ugašeno',
 		'vraceno'    => 'Vraćeno',
+		'opis'       => 'Novi opis',
 		'preskoceno' => 'Preskočeno',
 		'greske'     => 'Greške',
 	);

@@ -213,20 +213,6 @@ function carevna_linea_product_name( array $item, array $map ): string {
 }
 
 /**
- * Opis bez brendova i šifri.
- *
- * @param string $html Opis kod Linee.
- */
-function carevna_linea_clean_description( string $html ): string {
-	foreach ( carevna_linea_brands() as $brand ) {
-		$html = preg_replace( '/\b' . preg_quote( $brand, '/' ) . '\b/iu', '', $html );
-	}
-	$html = preg_replace( '/\b(?=[A-Z0-9\/-]*\d)(?=[A-Z0-9\/-]*[A-Z])[A-Z0-9\/-]{5,}\b/', '', $html );
-	$html = preg_replace( '#<p[^>]*>\s*Detaljnije o proizvodu:\s*</p>#iu', '', $html );
-	return trim( wp_kses_post( $html ) );
-}
-
-/**
  * Oznake kod Linee za pravila rabata: sve kategorije iz putanja i brend iz naziva (npr. lotus, zlatne-narukvice).
  *
  * @param array $item Proizvod iz Store API-ja.
@@ -339,6 +325,10 @@ function carevna_linea_upsert( array $item, int $product_id, array $state ): arr
 		}
 		$stats = array( 'upareno' );
 		$note  = '';
+		if ( carevna_opis_needs_update( $product ) ) {
+			carevna_opis_apply( $product, carevna_opis_build( $item, $map ) );
+			$stats[] = 'opis';
+		}
 		if ( ! $product->get_meta( '_carevna_izvor_oznake' ) ) {
 			$product->update_meta_data( '_carevna_izvor_oznake', carevna_linea_tags( $item ) );
 			$stats[] = 'oznake';
@@ -380,8 +370,7 @@ function carevna_linea_upsert( array $item, int $product_id, array $state ): arr
 	$product->set_name( carevna_linea_product_name( $item, $map ) );
 	$product->set_status( 'publish' );
 	$product->set_catalog_visibility( 'visible' );
-	$product->set_description( carevna_linea_clean_description( (string) ( $item['description'] ?? '' ) ) );
-	$product->set_short_description( carevna_linea_clean_description( (string) ( $item['short_description'] ?? '' ) ) );
+	carevna_opis_apply( $product, carevna_opis_build( $item, $map ) ); // Naš tekst, ne Linea opis (SEO).
 	$product->set_sku( $sku );
 	$product->set_regular_price( (string) $regular );
 	$product->set_sale_price( $on_sale ? (string) $sale : '' );
