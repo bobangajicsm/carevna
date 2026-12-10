@@ -123,10 +123,17 @@ function carevna_breadcrumb_items(): array {
 		}
 		$items[] = array( $term->name, '' );
 	} elseif ( function_exists( 'is_product' ) && is_product() ) {
-		$terms = wc_get_product_terms( get_the_ID(), 'product_cat', array( 'orderby' => 'parent', 'order' => 'DESC' ) );
-		$terms = array_values( array_filter( $terms, static fn( $t ) => 'pokloni' !== $t->slug ) );
-		if ( $terms ) {
-			$items[] = array( $terms[0]->name, get_term_link( $terms[0] ) );
+		// Glavna kategorija sa roditeljem, npr. Minđuše › Viseće minđuše (ne Pokloni ni Srebrne minđuše).
+		$product = wc_get_product( get_the_ID() );
+		$term    = $product && function_exists( 'carevna_primary_category' ) ? carevna_primary_category( $product ) : null;
+		if ( $term ) {
+			foreach ( array_reverse( get_ancestors( $term->term_id, 'product_cat' ) ) as $ancestor_id ) {
+				$ancestor = get_term( $ancestor_id, 'product_cat' );
+				if ( $ancestor && ! is_wp_error( $ancestor ) ) {
+					$items[] = array( $ancestor->name, get_term_link( $ancestor ) );
+				}
+			}
+			$items[] = array( $term->name, get_term_link( $term ) );
 		}
 		$items[] = array( get_the_title(), '' );
 	} elseif ( is_search() ) {

@@ -527,3 +527,94 @@
 	.faq-list { padding: 0 16px; }
 	.faq-item summary { font-size: 17px; }
 }
+
+/* ---------- Podmeni u glavnom meniju (SEO podstrane) ---------- */
+.main-nav__list > li { position: relative; }
+.main-nav__list .sub-toggle { display: none; }
+.main-nav__list .has-sub > a { display: flex; align-items: center; gap: 7px; }
+.main-nav__list .has-sub > a::after {
+	content: '';
+	width: 5px; height: 5px;
+	border-right: 1.3px solid currentColor;
+	border-bottom: 1.3px solid currentColor;
+	transform: translateY(-2px) rotate(45deg);
+	opacity: .55;
+}
+.main-nav__list .sub-menu {
+	position: absolute;
+	top: 100%;
+	left: 50%;
+	z-index: 40;
+	min-width: 220px;
+	margin: 0;
+	padding: 8px 0;
+	list-style: none;
+	background: var(--c-bg);
+	border: 1px solid var(--c-line);
+	border-radius: 12px;
+	box-shadow: 0 14px 34px rgba(30, 26, 27, .08);
+	opacity: 0;
+	visibility: hidden;
+	transform: translate(-50%, 6px);
+	transition: opacity .15s var(--ease), transform .15s var(--ease), visibility .15s;
+}
+.main-nav__list .has-sub:hover > .sub-menu,
+.main-nav__list .has-sub:focus-within > .sub-menu {
+	opacity: 1;
+	visibility: visible;
+	transform: translate(-50%, 0);
+}
+.main-nav__list .sub-menu a { padding: 9px 22px; white-space: nowrap; text-align: left; }
+.main-nav__list .sub-menu a:hover { background: var(--c-sand); }
+.main-nav__list .sub-menu__all a { font-weight: 500; }
+.main-nav__list .sub-menu [aria-current] { color: var(--c-accent); }
+
+.mobile-menu__list .has-sub { position: relative; }
+.mobile-menu__list .has-sub > a { padding-right: 56px; }
+.mobile-menu__list .has-sub > a::after { display: none; }
+.mobile-menu__list .sub-toggle {
+	position: absolute;
+	top: 0;
+	right: -8px;
+	width: 58px;
+	height: 58px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+.mobile-menu__list .sub-toggle::before {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 9px; height: 9px;
+	border-right: 1.6px solid currentColor;
+	border-bottom: 1.6px solid currentColor;
+	transform: translate(-50%, -70%) rotate(45deg);
+	transition: transform .2s var(--ease);
+}
+.mobile-menu__list .is-open > .sub-toggle::before { transform: translate(-50%, -25%) rotate(-135deg); }
+.mobile-menu__list .sub-menu { display: none; margin: -4px 0 14px; padding: 0; list-style: none; }
+.mobile-menu__list .is-open > .sub-menu { display: block; }
+.mobile-menu__list .sub-menu li { border: 0; }
+.mobile-menu__list .sub-menu a {
+	min-height: 42px;
+	padding-left: 14px;
+	font-family: var(--f-sans);
+	font-size: 16px;
+	color: var(--c-muted);
+}
+.mobile-menu__list .sub-menu a::after { display: none; }
+.mobile-menu__list .sub-menu__all a,
+.mobile-menu__list .sub-menu [aria-current] { color: var(--c-ink); }
+
+/* Footer: 5 kolona sa "Popularno" */
+@media (min-width: 1101px) {
+	.site-footer__grid { grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)); gap: 36px; }
+}
+
+/* Početna: linkovi na strane sa poklonima */
+.gifts__more { margin-top: 22px; text-align: center; font-size: 14px; color: var(--c-muted); }
+.gifts__more a { color: var(--c-ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }

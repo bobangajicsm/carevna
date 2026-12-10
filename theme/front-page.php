@@ -155,6 +155,15 @@ $carevna_gift_url = $carevna_gifts ? get_term_link( $carevna_gifts ) : $carevna_
 					</span>
 				</div>
 			</div>
+			<?php $carevna_gift_pages = function_exists( 'carevna_nav_children' ) ? carevna_nav_children( 'pokloni' ) : array(); ?>
+			<?php if ( $carevna_gift_pages ) : ?>
+				<p class="gifts__more">Ideje za poklon:
+					<?php foreach ( $carevna_gift_pages as $carevna_gift_page ) : ?>
+						<a href="<?php echo esc_url( get_term_link( $carevna_gift_page ) ); ?>"><?php echo esc_html( $carevna_gift_page->name ); ?></a><span aria-hidden="true"> · </span>
+					<?php endforeach; ?>
+					<a href="<?php echo esc_url( $carevna_gift_url ); ?>">Svi pokloni</a>
+				</p>
+			<?php endif; ?>
 		</div>
 	</section>
 

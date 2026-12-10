@@ -183,6 +183,33 @@ function carevna_quick_chips(): array {
 			'active' => ! $has_attr && '' === $max && '' === $min && ! $sale && '' === carevna_filter_za(),
 		),
 	);
+	// Srodne strane (npr. Viseće, Alke, Srebrne minđuše) kao pravi linkovi, ne filteri: interno linkovanje za SEO.
+	$replaced = array();
+	$family   = is_product_category() && function_exists( 'carevna_nav_family_of' ) ? carevna_nav_family_of( get_queried_object() ) : null;
+	if ( $family ) {
+		$current = get_queried_object();
+		$is_root = (int) $family['root']->term_id === (int) $current->term_id;
+		if ( ! $is_root ) {
+			$chips = array(
+				array(
+					'label'  => carevna_nav_all_label( $family['root'] ),
+					'url'    => get_term_link( $family['root'] ),
+					'active' => false,
+				),
+			);
+		}
+		foreach ( $family['children'] as $child ) {
+			$is_current = (int) $child->term_id === (int) $current->term_id;
+			$chips[]    = array(
+				'label'  => $child->name,
+				'url'    => $is_current ? add_query_arg( $keep, $base ) : get_term_link( $child ),
+				'active' => $is_current && ! $has_attr && '' === $max && '' === $min && ! $sale && '' === carevna_filter_za(),
+			);
+			if ( $is_root && isset( carevna_nav_material_pages()[ $child->slug ] ) ) {
+				$replaced[] = carevna_nav_material_pages()[ $child->slug ];
+			}
+		}
+	}
 	$groups = carevna_filter_groups();
 	if ( isset( $groups['vrsta'] ) ) {
 		foreach ( $groups['vrsta']['terms'] as $term ) {
@@ -197,7 +224,7 @@ function carevna_quick_chips(): array {
 	if ( isset( $groups['materijal'] ) ) {
 		$present = wp_list_pluck( $groups['materijal']['terms'], 'name', 'slug' );
 		foreach ( array( 'hirurski-celik', 'mesing', 'srebro-925', 'zlato' ) as $slug ) {
-			if ( isset( $present[ $slug ] ) ) {
+			if ( isset( $present[ $slug ] ) && count( $present ) > 1 && ! in_array( $slug, $replaced, true ) ) {
 				$chips[] = array(
 					'label'  => $present[ $slug ],
 					'url'    => add_query_arg( array_merge( $keep, array( 'filter_materijal' => $slug ) ), $base ),

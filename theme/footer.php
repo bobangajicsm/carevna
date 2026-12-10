@@ -24,6 +24,17 @@ else :
 				<p class="site-footer__heading">Prodavnica</p>
 				<?php carevna_menu( 'footer_shop', 'site-footer__list' ); ?>
 			</nav>
+			<?php $carevna_popular = function_exists( 'carevna_popular_links' ) ? carevna_popular_links() : array(); ?>
+			<?php if ( $carevna_popular ) : ?>
+				<nav class="site-footer__nav" aria-label="Popularno">
+					<p class="site-footer__heading">Popularno</p>
+					<ul class="site-footer__list">
+						<?php foreach ( $carevna_popular as $carevna_link ) : ?>
+							<li><a href="<?php echo esc_url( $carevna_link[1] ); ?>"><?php echo esc_html( $carevna_link[0] ); ?></a></li>
+						<?php endforeach; ?>
+					</ul>
+				</nav>
+			<?php endif; ?>
 			<nav class="site-footer__nav" aria-label="Pomoć">
 				<p class="site-footer__heading">Pomoć</p>
 				<?php carevna_menu( 'footer_help', 'site-footer__list' ); ?>

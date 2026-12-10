@@ -42,6 +42,16 @@
 	$$('.js-menu-open').forEach(function (b) { b.addEventListener('click', openMenu); });
 	$$('.js-menu-close').forEach(function (b) { b.addEventListener('click', closeMenu); });
 
+	/* ---------- Podmeni (telefon: otvara se dugmetom pored kategorije) ---------- */
+	$$('.js-sub-toggle').forEach(function (b) {
+		b.addEventListener('click', function () {
+			var li = b.parentNode;
+			var open = !li.classList.contains('is-open');
+			li.classList.toggle('is-open', open);
+			b.setAttribute('aria-expanded', open ? 'true' : 'false');
+		});
+	});
+
 	/* ---------- Korpa: količina ---------- */
 	var cartForm = $('.js-cart-form');
 	if (cartForm) {
