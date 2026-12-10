@@ -251,6 +251,7 @@ add_action(
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		require_once ABSPATH . 'wp-admin/includes/media.php';
 		require_once ABSPATH . 'wp-admin/includes/image.php';
+		wp_raise_memory_limit( 'image' );
 		if ( function_exists( 'set_time_limit' ) ) {
 			set_time_limit( 300 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions
 		}
@@ -305,6 +306,32 @@ add_action(
 		$product->save();
 	}
 );
+
+/**
+ * Pogura red: zaglavljene akcije (starije od 5 minuta) označi kao neuspele i oslobodi,
+ * pa odmah obradi koliko stigne. Za kad WP-Cron ne radi (sajt bez posetilaca).
+ */
+function carevna_sync_kick(): bool {
+	if ( ! class_exists( 'ActionScheduler_QueueRunner' ) || ! class_exists( 'ActionScheduler_QueueCleaner' ) ) {
+		return false;
+	}
+	$cleaner = new ActionScheduler_QueueCleaner( ActionScheduler::store() );
+	$cleaner->mark_failures( 5 * MINUTE_IN_SECONDS );
+	$cleaner->reset_timeouts( 5 * MINUTE_IN_SECONDS );
+	$pending = as_get_scheduled_actions(
+		array(
+			'group'    => CAREVNA_SYNC_GROUP,
+			'status'   => ActionScheduler_Store::STATUS_PENDING,
+			'per_page' => 1,
+		),
+		'ids'
+	);
+	if ( ! $pending ) {
+		return false;
+	}
+	ActionScheduler_QueueRunner::instance()->run( 'Carevna ručno' );
+	return true;
+}
 
 /* ---------- Svako veče u 21h ---------- */
 
@@ -361,6 +388,9 @@ add_action(
 				break;
 			case 'pokreni':
 				$msg = carevna_sync_start( $key, 0, 'ručno' ) ? 'Sinhronizacija je krenula. Osveži stranu za par minuta.' : 'Sinhronizacija već radi.';
+				break;
+			case 'nastavi':
+				$msg = carevna_sync_kick() ? 'Red je obrađen koliko je stiglo za pola minuta. Osveži stranu, a ako i dalje radi, klikni ponovo.' : 'Nema ničega u redu.';
 				break;
 			case 'prekini':
 				if ( function_exists( 'as_unschedule_all_actions' ) ) {
@@ -430,7 +460,8 @@ function carevna_sync_admin_page() {
 
 		echo '<h2>' . esc_html( $adapter['label'] ) . '</h2>';
 		if ( ! empty( $state['running'] ) ) {
-			echo '<div class="notice notice-info inline"><p><strong>Radi:</strong> strana ' . (int) $state['page'] . ( $state['pages'] ? ' od ' . (int) $state['pages'] : '' ) . ' · novo ' . (int) $state['stats']['novo'] . ' · upareno ' . (int) $state['stats']['upareno'] . '</p></div>';
+			echo '<div class="notice notice-info inline"><p><strong>Radi:</strong> strana ' . (int) $state['page'] . ( $state['pages'] ? ' od ' . (int) $state['pages'] : '' ) . ' · novo ' . (int) $state['stats']['novo'] . ' · upareno ' . (int) $state['stats']['upareno'] . ' · poslednji korak ' . esc_html( human_time_diff( (int) $state['touched'] ) ) . ' ranije</p></div>';
+			$button( $key, 'nastavi', 'Nastavi sada', 'button button-primary' );
 			$button( $key, 'prekini', 'Prekini' );
 		} else {
 			$button( $key, 'probni', 'Probni uvoz (20 novih)', 'button button-primary' );
