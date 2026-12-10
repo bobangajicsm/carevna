@@ -380,7 +380,7 @@ function carevna_linea_upsert( array $item, int $product_id, array $state ): arr
 	}
 
 	$product = new WC_Product_Simple();
-	$product->set_name( carevna_linea_product_name( $item, $map ) );
+	$product->set_name( carevna_linea_unique_name( carevna_linea_product_name( $item, $map ), (int) $item['id'] ) );
 	$product->set_status( 'publish' );
 	$product->set_catalog_visibility( 'hidden' ); // U katalogu tek kad stignu fotke (carevna_sync_import_images).
 	carevna_opis_apply( $product, carevna_opis_build( $item, $map ) ); // Naš tekst, ne Linea opis (SEO).
@@ -426,3 +426,123 @@ function carevna_linea_upsert( array $item, int $product_id, array $state ): arr
 	}
 	return array( 'status' => 'novo', 'stats' => array( 'novo' ), 'note' => $note, 'product_id' => $product_id );
 }
+
+/* ---------- Jedinstveni nazivi ---------- */
+
+/**
+ * Imena modela za komade bez svog naziva (kao Ana Luisa: "Minđuše Mila").
+ * Samo ženska imena, da naziv ne obeća oblik koji komad nema.
+ */
+function carevna_linea_name_pool(): array {
+	return array(
+		'Mila', 'Lena', 'Sara', 'Iva', 'Nina', 'Tara', 'Maja', 'Vera', 'Zora', 'Lara', 'Mia', 'Ela', 'Dora', 'Kaja', 'Lea',
+		'Nora', 'Una', 'Vida', 'Jana', 'Ina', 'Teodora', 'Milica', 'Jelena', 'Marija', 'Sofija', 'Katarina', 'Nevena', 'Danica',
+		'Ljubica', 'Vesna', 'Jasmina', 'Lana', 'Petra', 'Eva', 'Hana', 'Neda', 'Olga', 'Bojana', 'Zlata', 'Dunja', 'Sanja',
+		'Mina', 'Lola', 'Ivona', 'Anja', 'Klara', 'Ema', 'Irena', 'Natalija', 'Andrea', 'Vanja', 'Mira', 'Jovana', 'Gorana',
+		'Iskra', 'Kosara', 'Milena', 'Rada', 'Sena', 'Stana', 'Tamara', 'Leja', 'Bianka', 'Cveta', 'Daria', 'Elena', 'Filipa',
+		'Gala', 'Helena', 'Ilinka', 'Jagoda', 'Kristina', 'Ljilja', 'Magda', 'Nadica', 'Ognjena', 'Paula', 'Roksanda', 'Simona',
+		'Tea', 'Anika', 'Valentina', 'Siena', 'Žaklina', 'Ariana', 'Bella', 'Jara', 'Delia', 'Emilija', 'Flora', 'Vila',
+		'Ida', 'Julija', 'Kalina', 'Leona', 'Marta', 'Nikoleta', 'Oliva', 'Pavla', 'Rea', 'Sonja', 'Tina', 'Viktorija', 'Zoja',
+		'Aida', 'Nika', 'Dana', 'Edita', 'Fani', 'Gordana', 'Isidora', 'Jelka', 'Kata', 'Lucija', 'Mara', 'Nela', 'Ruta',
+		'Sava', 'Rina', 'Vasilija', 'Zana', 'Adriana', 'Branka', 'Desa', 'Ena', 'Gaja', 'Ivka', 'Kiara', 'Livija', 'Mona',
+	);
+}
+
+/**
+ * Vrsta na početku naziva ("Ženske minđuše", "Narukvica"...). Vraća [vrsta, ostatak] ili null.
+ *
+ * @param string $name Naziv.
+ */
+function carevna_linea_split_type( string $name ): ?array {
+	if ( preg_match( '/^((?:Ženske |Ženska |Ženski |Muška |Muške |Muški |Srebrne |Srebrna |Srebrni |Zlatne |Zlatna |Zlatni )?(?:minđuše|narukvica|ogrlica|lančić|prsten|privezak|set|nanogica|pirsing|alke))(.*)$/iu', $name, $m ) ) {
+		return array( $m[1], $m[2] );
+	}
+	return null;
+}
+
+/**
+ * Da li je naziv samo vrsta i materijal, bez modela ("Minđuše sa pozlatom").
+ *
+ * @param string $name Naziv.
+ */
+function carevna_linea_is_generic_name( string $name ): bool {
+	$parts = carevna_linea_split_type( $name );
+	return $parts && (bool) preg_match( '/^( (sa pozlatom|od hirurškog čelika|od srebra|od zlata))?$/u', $parts[1] );
+}
+
+/**
+ * Naziv koji već nosi neki drugi proizvod?
+ *
+ * @param string $name    Naziv.
+ * @param int    $exclude Proizvod koji se ne računa.
+ */
+function carevna_linea_name_taken( string $name, int $exclude = 0 ): bool {
+	global $wpdb;
+	return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status <> 'trash' AND post_title = %s AND ID <> %d LIMIT 1", $name, $exclude ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+}
+
+/**
+ * Opšti naziv dobija ime modela, da u gridu ne stoji 79 puta "Minđuše sa pozlatom".
+ * Ime se bira stabilno po ID-ju kod dobavljača i preskače već zauzeta.
+ *
+ * @param string $name     Naziv posle čišćenja.
+ * @param int    $linea_id ID kod dobavljača.
+ * @param int    $exclude  Proizvod koji se preimenuje (ne računa se kao zauzet).
+ */
+function carevna_linea_unique_name( string $name, int $linea_id, int $exclude = 0 ): string {
+	if ( ! carevna_linea_is_generic_name( $name ) ) {
+		return $name;
+	}
+	$parts = carevna_linea_split_type( $name );
+	$pool  = carevna_linea_name_pool();
+	$start = abs( crc32( 'naziv-' . $linea_id ) ) % count( $pool );
+	for ( $i = 0; $i < count( $pool ); $i++ ) {
+		$candidate = $parts[0] . ' ' . $pool[ ( $start + $i ) % count( $pool ) ] . $parts[1];
+		if ( ! carevna_linea_name_taken( $candidate, $exclude ) ) {
+			return $candidate;
+		}
+	}
+	return $name;
+}
+
+/**
+ * Jednom: proizvodi koji dele opšti naziv dobijaju ime modela (i nov slug).
+ */
+function carevna_linea_dedupe_names(): int {
+	global $wpdb;
+	$rows    = $wpdb->get_results( "SELECT p.ID, p.post_title, m.meta_value AS linea FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_carevna_linea_id' WHERE p.post_type = 'product' AND p.post_status <> 'trash' ORDER BY p.ID" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$count   = array_count_values( wp_list_pluck( $rows, 'post_title' ) );
+	$renamed = 0;
+	foreach ( $rows as $row ) {
+		if ( $count[ $row->post_title ] < 2 || ! carevna_linea_is_generic_name( $row->post_title ) ) {
+			continue;
+		}
+		$new = carevna_linea_unique_name( $row->post_title, (int) $row->linea, (int) $row->ID );
+		if ( $new === $row->post_title ) {
+			continue;
+		}
+		wp_update_post(
+			array(
+				'ID'         => (int) $row->ID,
+				'post_title' => $new,
+				'post_name'  => sanitize_title( $new ),
+			)
+		);
+		++$renamed;
+	}
+	return $renamed;
+}
+
+add_action(
+	'admin_init',
+	static function () {
+		if ( (int) get_option( 'carevna_names_v', 0 ) >= 1 ) {
+			return;
+		}
+		update_option( 'carevna_names_v', 1 );
+		if ( function_exists( 'set_time_limit' ) ) {
+			set_time_limit( 300 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions
+		}
+		set_transient( 'carevna_names_v1_log', carevna_linea_dedupe_names(), DAY_IN_SECONDS );
+	}
+);
