@@ -76,6 +76,11 @@ function carevna_category_texts(): array {
 			'desc'  => 'Setovi ogrlice i minđuša koji idu zajedno. Lep poklon, stiže u kutijici, a plaćaš kuriru kad paket stigne.',
 			'guide' => '',
 		),
+		'zlatnici'  => array(
+			'h1'    => 'Zlatnici',
+			'desc'  => 'Zlatnici u blisteru, poklon za rođenje, krštenje, rođendan ili slavu. Stižu u poklon kutijici, a plaćaš kuriru kad paket stigne.',
+			'guide' => '',
+		),
 		'pirsing'   => array(
 			'h1'    => 'Pirsing',
 			'desc'  => 'Pirsing nakit. Stiže u kutijici, a plaćaš kuriru kad paket stigne.',

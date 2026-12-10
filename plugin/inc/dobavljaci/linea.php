@@ -4,7 +4,7 @@
  * Daje proizvode, cene, akcije, "na stanju" i fotke, ali ne i količine.
  *
  * Pravila: cena je ista kao na Linea sajtu; naziv bez brenda (GUESS, LOTUS, SPERANZA, LAURA P, LINEA) i bez šifre;
- * šifra kod nas LN-<šifra>; satovi, zlatnici, broševi se ne uvoze.
+ * šifra kod nas LN-<šifra>; satovi i broševi se ne uvoze.
  *
  * @package carevna-core
  */
@@ -74,10 +74,15 @@ function carevna_linea_map( array $item ): array {
 	$all   = implode( ' ', $paths );
 	$name  = mb_strtolower( (string) ( $item['name'] ?? '' ) );
 
-	foreach ( array( 'satovi' => 'sat', 'zlatnici-u-blisteru' => 'zlatnik', 'srebrni-brosevi' => 'broš' ) as $needle => $why ) {
+	foreach ( array( 'satovi' => 'sat', 'srebrni-brosevi' => 'broš' ) as $needle => $why ) {
 		if ( false !== strpos( $all, $needle ) ) {
 			return array( 'skip' => $why, 'cats' => array(), 'materials' => array() );
 		}
+	}
+
+	// Zlatnici u blisteru: posebna kategorija, uvek zlato.
+	if ( false !== strpos( $all, 'zlatnici' ) || 0 === strpos( $name, 'zlatnik' ) ) {
+		return array( 'skip' => '', 'cats' => array( 'zlatnici' ), 'materials' => array( 'zlato' ) );
 	}
 
 	$types = array(
@@ -188,6 +193,9 @@ function carevna_linea_clean_name( string $name ): string {
  */
 function carevna_linea_product_name( array $item, array $map ): string {
 	$name = carevna_linea_clean_name( (string) $item['name'] );
+	if ( in_array( 'zlatnici', $map['cats'], true ) ) {
+		return (string) preg_replace( '/\s+u blisteru\b/iu', '', $name ); // "Zlatnik u blisteru Srećan rođendan" → "Zlatnik Srećan rođendan".
+	}
 	if ( ! preg_match( '/^((Ženska|Ženske|Ženski|Muška|Muške|Muški|Viseće|Srebrna|Srebrne|Srebrni|Zlatna|Zlatne|Zlatni)\s)?(narukvica|ogrlica|minđuše|prsten|lančić|privezak|set|nanogica|pirsing|alke|nakit)$/iu', $name ) ) {
 		return $name;
 	}
@@ -248,10 +256,15 @@ function carevna_linea_ensure_terms() {
 		'privesci'  => 'Privesci',
 		'setovi'    => 'Setovi',
 		'pirsing'   => 'Pirsing',
+		'zlatnici'  => 'Zlatnici',
 	);
+	$texts = function_exists( 'carevna_category_texts' ) ? carevna_category_texts() : array();
 	foreach ( $cats as $slug => $name ) {
 		if ( ! get_term_by( 'slug', $slug, 'product_cat' ) ) {
-			wp_insert_term( $name, 'product_cat', array( 'slug' => $slug ) );
+			$res = wp_insert_term( $name, 'product_cat', array( 'slug' => $slug, 'description' => $texts[ $slug ]['desc'] ?? '' ) );
+			if ( ! is_wp_error( $res ) && isset( $texts[ $slug ] ) ) {
+				update_term_meta( $res['term_id'], 'carevna_h1', $texts[ $slug ]['h1'] );
+			}
 		}
 	}
 	if ( taxonomy_exists( 'pa_materijal' ) ) {

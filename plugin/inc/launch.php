@@ -318,3 +318,26 @@ add_action(
 		update_option( 'woocommerce_email_from_name', 'Carevna' );
 	}
 );
+
+// Podaci firme koja vodi sajt (2M Web, sa CompanyWall-a): Kontakt, Uslovi kupovine, Privatnost.
+add_action(
+	'admin_init',
+	static function () {
+		if ( (int) get_option( 'carevna_launch_v', 0 ) >= 2 || 'carevna' !== get_stylesheet() ) {
+			return;
+		}
+		update_option( 'carevna_launch_v', 2 );
+		$mods = array(
+			'biz_name'    => 'Slobodan Gajić PR Računarsko programiranje 2M Web Sremska Mitrovica',
+			'biz_address' => 'Branka Radičevića 19/15, 22000 Sremska Mitrovica',
+			'biz_pib'     => '114980007',
+			'biz_mb'      => '67999959',
+		);
+		foreach ( $mods as $key => $value ) {
+			$current = trim( (string) get_theme_mod( 'carevna_' . $key, '' ) );
+			if ( '' === $current || 0 === strpos( $current, '[' ) ) {
+				set_theme_mod( 'carevna_' . $key, $value );
+			}
+		}
+	}
+);

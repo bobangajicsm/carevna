@@ -180,8 +180,12 @@ function carevna_sync_run_all( string $key, string $trigger = '21h' ) {
 		return;
 	}
 	$guard = 0;
-	while ( carevna_sync_step( $key ) && $guard++ < 500 ) {
+	$lock  = carevna_sync_try_lock( 'carevna_sync_lock_' . $key, 900 );
+	while ( $lock && carevna_sync_step( $key ) && $guard++ < 500 ) {
 		// Strana po strana do kraja kataloga.
+	}
+	if ( $lock ) {
+		carevna_sync_unlock( 'carevna_sync_lock_' . $key );
 	}
 	carevna_sync_images_step( 15 * MINUTE_IN_SECONDS );
 }
@@ -259,6 +263,36 @@ function carevna_sync_queue_images( int $product_id ) {
 }
 
 /**
+ * Brava bez trke: INSERT IGNORE uspe samo jednom procesu (add_option bi prepisao postojeću).
+ *
+ * @param string $name  Ime brave (opcija).
+ * @param int    $stale Posle koliko sekundi se brava smatra zaostalom.
+ */
+function carevna_sync_try_lock( string $name, int $stale = 300 ): bool {
+	global $wpdb;
+	$sql = "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'off')";
+	if ( (int) $wpdb->query( $wpdb->prepare( $sql, $name, (string) time() ) ) > 0 ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+		return true;
+	}
+	$since = (int) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	if ( $since && $since < time() - $stale ) { // Zaostala brava (prekinut zahtev).
+		$wpdb->delete( $wpdb->options, array( 'option_name' => $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		return (int) $wpdb->query( $wpdb->prepare( $sql, $name, (string) time() ) ) > 0; // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+	}
+	return false;
+}
+
+/**
+ * Otpusti bravu.
+ *
+ * @param string $name Ime brave.
+ */
+function carevna_sync_unlock( string $name ): void {
+	global $wpdb;
+	$wpdb->delete( $wpdb->options, array( 'option_name' => $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+}
+
+/**
  * Uvozi fotke za proizvode iz liste, dok ne istekne vreme.
  *
  * @param int $budget Sekundi.
@@ -271,9 +305,9 @@ function carevna_sync_images_step( int $budget ): int {
 		$product_id = (int) array_shift( $queue );
 		update_option( 'carevna_sync_images_queue', $queue, false ); // Prvo skini sa liste, da jedna loša fotka ne zaglavi sve.
 		// Brava po proizvodu (jedinstveno ime opcije u bazi), pa dve otvorene strane ne uvoze iste fotke.
-		if ( add_option( 'carevna_img_lock_' . $product_id, time(), '', false ) ) {
+		if ( carevna_sync_try_lock( 'carevna_img_lock_' . $product_id, 600 ) ) {
 			carevna_sync_import_images( $product_id );
-			delete_option( 'carevna_img_lock_' . $product_id );
+			carevna_sync_unlock( 'carevna_img_lock_' . $product_id );
 		}
 		$queue = (array) get_option( 'carevna_sync_images_queue', array() );
 	}
@@ -435,8 +469,12 @@ add_action(
 		}
 		$key   = isset( $_POST['key'] ) ? sanitize_key( wp_unslash( $_POST['key'] ) ) : 'linea';
 		$until = time() + 20;
-		while ( time() < $until && carevna_sync_step( $key ) ) {
-			// Strana po strana.
+		// Samo jedna otvorena strana radi katalog; ostale u međuvremenu uvoze fotke.
+		if ( carevna_sync_try_lock( 'carevna_sync_lock_' . $key, 180 ) ) {
+			while ( time() < $until && carevna_sync_step( $key ) ) {
+				// Strana po strana.
+			}
+			carevna_sync_unlock( 'carevna_sync_lock_' . $key );
 		}
 		$images = carevna_sync_images_step( max( 0, $until - time() ) );
 		$state  = carevna_sync_state( $key );
