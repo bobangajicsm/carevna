@@ -26,6 +26,8 @@ require_once CAREVNA_CORE_DIR . 'inc/checkout.php';
 require_once CAREVNA_CORE_DIR . 'inc/dobavljaci/model.php';
 require_once CAREVNA_CORE_DIR . 'inc/dobavljaci/admin.php';
 require_once CAREVNA_CORE_DIR . 'inc/dobavljaci/orders.php';
+require_once CAREVNA_CORE_DIR . 'inc/dobavljaci/sync.php';
+require_once CAREVNA_CORE_DIR . 'inc/dobavljaci/linea.php';
 require_once CAREVNA_CORE_DIR . 'inc/emails.php';
 require_once CAREVNA_CORE_DIR . 'inc/blog-seed.php';
 require_once CAREVNA_CORE_DIR . 'inc/pages-seed.php';

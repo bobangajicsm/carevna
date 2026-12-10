@@ -11,6 +11,9 @@ defined( 'ABSPATH' ) || exit;
 const CAREVNA_SUPPLIER_CPT  = 'carevna_dobavljac';
 const CAREVNA_SUPPLIER_META = '_carevna_dobavljac';
 
+// Linea: 30% na sve; Lotus, Festina i zlato 10%, osim narukvica od končića i zlata (zlatne-narukvice) koje su 30%.
+const CAREVNA_LINEA_REBATE_RULES = "zlatne-narukvice = 30\nlotus = 10\nfestina = 10\nzlato = 10";
+
 /**
  * Polja dobavljača: ključ => [naziv, tip, pomoć].
  */
@@ -24,7 +27,7 @@ function carevna_supplier_fields(): array {
 		'email_cc'       => array( 'Kopija mejla', 'email', 'Npr. kontakt@carevna.rs, da Tijana vidi svaku porudžbinu.' ),
 		'prefix'         => array( 'Prefiks šifre', 'text', 'Npr. LN. Šifra proizvoda postaje LN-LCL0010GAM, pa se šifre dva dobavljača nikad ne sudare.' ),
 		'rebate'         => array( 'Rabat (%)', 'number', 'Naš procenat od prodaje, osim kad važi izuzetak ispod.' ),
-		'rebate_rules'   => array( 'Izuzeci rabata', 'textarea', 'Po jedan u redu: materijal ili kategorija = procenat. Npr. "zlato = 10".' ),
+		'rebate_rules'   => array( 'Izuzeci rabata', 'textarea', 'Po jedan u redu, važi prvi koji odgovara: kategorija, materijal ili brend = procenat. Npr. "zlatne-narukvice = 30", "lotus = 10", "zlato = 10".' ),
 		'shipping_payer' => array( 'Dostavu plaća', 'select', '' ),
 		'ship_time'      => array( 'Rok slanja', 'text', 'Npr. 2–3 radna dana. Prikazuje se kupcu.' ),
 		'own_stock'      => array( 'Sopstvena roba', 'checkbox', 'Robu smo sami uvezli: stanje se vodi ručno, mejl porudžbine stiže nama.' ),
@@ -119,7 +122,7 @@ function carevna_product_supplier_id( $product ): int {
 }
 
 /**
- * Izuzeci rabata, npr. ["zlato" => 10.0].
+ * Izuzeci rabata, redom kako su upisani (prvi koji odgovara važi), npr. ["zlatne-narukvice" => 30.0, "zlato" => 10.0].
  *
  * @param int $supplier_id ID dobavljača.
  */
@@ -134,7 +137,25 @@ function carevna_supplier_rebate_rules( int $supplier_id ): array {
 }
 
 /**
- * Rabat (%) za proizvod: izuzetak po materijalu ili kategoriji, inače osnovni rabat dobavljača.
+ * Oznake proizvoda za pravila rabata: naše kategorije, materijali i oznake kod dobavljača (kategorije, brend).
+ *
+ * @param int $product_id Proizvod (roditelj).
+ */
+function carevna_product_rebate_tags( int $product_id ): array {
+	return array_values(
+		array_unique(
+			array_merge(
+				wc_get_product_terms( $product_id, 'pa_materijal', array( 'fields' => 'slugs' ) ),
+				wp_get_post_terms( $product_id, 'product_cat', array( 'fields' => 'slugs' ) ),
+				array_map( 'sanitize_title', (array) get_post_meta( $product_id, '_carevna_izvor_oznake', true ) )
+			)
+		)
+	);
+}
+
+/**
+ * Rabat (%) za proizvod: prvi izuzetak koji odgovara (redom kako su upisani), inače osnovni rabat dobavljača.
+ * Izuzetak važi i za koren reči: "zlato" pogađa i "zlatne-mindjuse", "lotus" i "lotus-narukvice".
  *
  * @param int|WC_Product $product Proizvod.
  */
@@ -150,18 +171,11 @@ function carevna_product_rebate( $product ): float {
 	$id    = $product->get_parent_id() ? $product->get_parent_id() : $product->get_id();
 	$rules = carevna_supplier_rebate_rules( $supplier_id );
 	if ( $rules ) {
-		$slugs = array_merge(
-			wc_get_product_terms( $id, 'pa_materijal', array( 'fields' => 'slugs' ) ),
-			wp_get_post_terms( $id, 'product_cat', array( 'fields' => 'slugs' ) )
-		);
-		foreach ( $slugs as $slug ) {
-			if ( isset( $rules[ $slug ] ) ) {
-				return $rules[ $slug ];
-			}
-			// Koren reči: "zlato" važi i za "zlatne-ogrlice", "zlatni-nakit", "zlato-14k".
-			foreach ( $rules as $rule => $percent ) {
-				$stem = strlen( $rule ) > 4 ? substr( $rule, 0, -1 ) : $rule;
-				if ( 0 === strpos( $slug, $stem ) ) {
+		$tags = carevna_product_rebate_tags( $id );
+		foreach ( $rules as $rule => $percent ) {
+			$stem = strlen( $rule ) > 4 ? substr( $rule, 0, -1 ) : $rule;
+			foreach ( $tags as $tag ) {
+				if ( $tag === $rule || 0 === strpos( $tag, $stem ) ) {
 					return $percent;
 				}
 			}
@@ -270,22 +284,33 @@ function carevna_setup_suppliers(): array {
 			'email_cc'       => 'kontakt@carevna.rs',
 			'prefix'         => 'LN',
 			'rebate'         => 30,
-			'rebate_rules'   => 'zlato = 10',
+			'rebate_rules'   => CAREVNA_LINEA_REBATE_RULES,
 			'shipping_payer' => 'dobavljac',
 			'ship_time'      => '2–3 radna dana',
 		)
 	);
 	update_option( 'carevna_default_supplier', $carevna );
-	update_option( 'carevna_suppliers_setup', 1 );
-	return array( 'Dobavljači: Carevna (sopstvena roba, podrazumevani) i Linea (rabat 30%, zlato 10%)' );
+	update_option( 'carevna_suppliers_setup', 2 );
+	return array( 'Dobavljači: Carevna (sopstvena roba, podrazumevani) i Linea (rabat 30%; Lotus, Festina i zlato 10%, narukvice od končića i zlata 30%)' );
 }
 
-// Posle deploya: napravi dobavljače bez ručnog pokretanja postavke.
+// Posle deploya: napravi dobavljače bez ručnog pokretanja postavke, i dopuni pravila rabata za Lineu.
 add_action(
 	'admin_init',
 	static function () {
-		if ( (int) get_option( 'carevna_suppliers_setup' ) < 1 && current_user_can( 'manage_woocommerce' ) ) {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+		$version = (int) get_option( 'carevna_suppliers_setup' );
+		if ( $version < 1 ) {
 			carevna_setup_suppliers();
+		} elseif ( $version < 2 ) {
+			foreach ( carevna_suppliers() as $id => $title ) {
+				if ( 'Linea' === $title && 'zlato = 10' === trim( (string) carevna_supplier_get( $id, 'rebate_rules' ) ) ) {
+					update_post_meta( $id, '_cd_rebate_rules', CAREVNA_LINEA_REBATE_RULES );
+				}
+			}
+			update_option( 'carevna_suppliers_setup', 2 );
 		}
 	}
 );

@@ -1,0 +1,426 @@
+<?php
+/**
+ * Linea adapter: javni WooCommerce Store API sa lineanakit.com (bez ključa).
+ * Daje proizvode, cene, akcije, "na stanju" i fotke, ali ne i količine.
+ *
+ * Pravila: cena je ista kao na Linea sajtu; naziv bez brenda (GUESS, LOTUS, SPERANZA, LAURA P, LINEA) i bez šifre;
+ * šifra kod nas LN-<šifra>; satovi, zlatnici, broševi se ne uvoze.
+ *
+ * @package carevna-core
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+const CAREVNA_LINEA_API = 'https://lineanakit.com/wp-json/wc/store/v1/products';
+
+/**
+ * Jedna stranica kataloga.
+ *
+ * @param int $page Strana (od 1).
+ * @return array|WP_Error ['items' => [...], 'pages' => n]
+ */
+function carevna_linea_fetch_page( int $page ) {
+	$response = wp_remote_get(
+		add_query_arg(
+			array(
+				'per_page' => 50,
+				'page'     => $page,
+				'orderby'  => 'id',
+				'order'    => 'asc',
+			),
+			CAREVNA_LINEA_API
+		),
+		array(
+			'timeout'    => 45,
+			'user-agent' => 'Carevna/1.0 (+https://carevna.rs)',
+		)
+	);
+	if ( is_wp_error( $response ) ) {
+		return $response;
+	}
+	$code = (int) wp_remote_retrieve_response_code( $response );
+	$data = json_decode( wp_remote_retrieve_body( $response ), true );
+	if ( 200 !== $code || ! is_array( $data ) ) {
+		return new WP_Error( 'carevna_linea', 'Odgovor ' . $code );
+	}
+	return array(
+		'items' => $data,
+		'pages' => max( 1, (int) wp_remote_retrieve_header( $response, 'x-wp-totalpages' ) ),
+	);
+}
+
+/**
+ * Putanje Linea kategorija, npr. "hirurski-celik/guess/guess-narukvice".
+ *
+ * @param array $item Proizvod iz Store API-ja.
+ */
+function carevna_linea_paths( array $item ): array {
+	$paths = array();
+	foreach ( (array) ( $item['categories'] ?? array() ) as $cat ) {
+		$path    = (string) wp_parse_url( (string) ( $cat['link'] ?? '' ), PHP_URL_PATH );
+		$paths[] = trim( preg_replace( '#^/kategorija-proizvoda/#', '', $path ), '/' );
+	}
+	return array_filter( $paths );
+}
+
+/**
+ * Gde ide proizvod kod nas: kategorije, materijal i da li se preskače.
+ *
+ * @param array $item Proizvod iz Store API-ja.
+ * @return array ['skip' => razlog|'', 'cats' => [slug], 'materials' => [slug]]
+ */
+function carevna_linea_map( array $item ): array {
+	$paths = carevna_linea_paths( $item );
+	$all   = implode( ' ', $paths );
+	$name  = mb_strtolower( (string) ( $item['name'] ?? '' ) );
+
+	foreach ( array( 'satovi' => 'sat', 'zlatnici-u-blisteru' => 'zlatnik', 'srebrni-brosevi' => 'broš' ) as $needle => $why ) {
+		if ( false !== strpos( $all, $needle ) ) {
+			return array( 'skip' => $why, 'cats' => array(), 'materials' => array() );
+		}
+	}
+
+	$types = array(
+		'pirsing'   => array( 'pirsing' ),
+		'setovi'    => array( 'setovi', ' set ' ),
+		'privesci'  => array( 'privesci', 'privezak', 'privesak' ),
+		'mindjuse'  => array( 'mindjus', 'minđuš' ),
+		'narukvice' => array( 'narukvic', 'nanogic' ),
+		'prstenje'  => array( 'prsten' ),
+		'ogrlice'   => array( 'ogrlic', 'lancic', 'lančić' ),
+	);
+	$type = '';
+	foreach ( array( $all, ' ' . $name . ' ' ) as $haystack ) {
+		foreach ( $types as $slug => $needles ) {
+			foreach ( $needles as $needle ) {
+				if ( false !== strpos( $haystack, $needle ) ) {
+					$type = $slug;
+					break 3;
+				}
+			}
+		}
+	}
+
+	$men  = (bool) preg_match( '/muski-nakit|muske-|muski-|dugmad-za-manzetne/', $all ) || (bool) preg_match( '/\bmušk|\bdugmad/u', $name );
+	$cats = array_filter( array( $type, $men ? 'za-njega' : '' ) );
+	if ( ! $cats ) {
+		return array( 'skip' => 'nepoznata vrsta', 'cats' => array(), 'materials' => array() );
+	}
+
+	// Materijal: prvo iz opisa ("Materijal: nerđajući čelik 316L", "Mesing sa 18-karatnom pozlatom"), pa iz kategorije.
+	$desc      = mb_strtolower( wp_strip_all_tags( (string) ( $item['description'] ?? '' ) ) );
+	$materials = array();
+	if ( false !== strpos( $desc, 'mesing' ) ) {
+		$materials[] = 'mesing';
+	} elseif ( preg_match( '/nerđajuć|nerdjajuc|316l|hirurš/u', $desc ) || preg_match( '#(^|\s)hirurski-celik#', $all ) || false !== strpos( $name, 'čelik' ) ) {
+		$materials[] = 'hirurski-celik';
+	} elseif ( preg_match( '#(^|\s)zlato#', $all ) ) {
+		$materials[] = 'zlato';
+	} elseif ( preg_match( '#(^|\s)srebro#', $all ) || false !== strpos( $name, 'srebrn' ) || false !== strpos( $desc, 'srebro 925' ) ) {
+		$materials[] = 'srebro-925';
+	}
+	if ( false !== strpos( $all, 'swarovski' ) || false !== strpos( $name, 'swarovski' ) ) {
+		$materials[] = 'swarovski-kristal';
+	}
+	return array( 'skip' => '', 'cats' => array_values( $cats ), 'materials' => $materials );
+}
+
+/**
+ * Brendovi koji se ne prikazuju.
+ */
+function carevna_linea_brands(): array {
+	return array( 'LAURA P', 'LAURA-P', 'GUESS', 'LOTUS', 'FESTINA', 'SPERANZA', 'LINEA' );
+}
+
+/**
+ * Šifra proizvoda kod Linee (SKU ili šifra iz naziva, npr. JUBB06194JWYGS).
+ *
+ * @param array $item Proizvod iz Store API-ja.
+ */
+function carevna_linea_code( array $item ): string {
+	if ( ! empty( $item['sku'] ) ) {
+		return strtoupper( preg_replace( '/[^A-Za-z0-9-]/', '', (string) $item['sku'] ) );
+	}
+	if ( preg_match( '/\b(?=[A-Z0-9\/-]*\d)(?=[A-Z0-9\/-]*[A-Z])[A-Z0-9\/-]{5,}\b/', (string) $item['name'], $m ) ) {
+		return str_replace( '/', '-', $m[0] );
+	}
+	return 'L' . (int) $item['id'];
+}
+
+/**
+ * Naš naziv: bez brenda i šifre, "Ženska Narukvica" → "Ženska narukvica", "VALORA" → "Valora".
+ *
+ * @param string $name Naziv kod Linee.
+ */
+function carevna_linea_clean_name( string $name ): string {
+	$name = html_entity_decode( $name, ENT_QUOTES, 'UTF-8' );
+	foreach ( carevna_linea_brands() as $brand ) {
+		$name = preg_replace( '/\b' . preg_quote( $brand, '/' ) . '\b/iu', ' ', $name );
+	}
+	$name  = preg_replace( '/\b(?=[A-Z0-9\/-]*\d)(?=[A-Z0-9\/-]*[A-Z])[A-Z0-9\/-]{5,}\b/', ' ', $name );
+	$name  = preg_replace( '/\b[A-Z0-9]{2,4}\s\d{3}\b/', ' ', $name ); // Speranza: "ZEB 841".
+	$name  = trim( preg_replace( '/\s+/', ' ', $name ), " \t-–,.:" );
+	$words = explode( ' ', $name );
+	$prev_caps = false;
+	foreach ( $words as $i => $word ) {
+		$caps = mb_strlen( $word ) > 1 && mb_strtoupper( $word ) === $word && preg_match( '/\p{L}{2}/u', $word );
+		if ( $caps || ( $prev_caps && mb_strlen( $word ) === 1 && mb_strtoupper( $word ) === $word && preg_match( '/\p{L}/u', $word ) ) ) {
+			// Niz reči velikim slovima ("CVETNI SJAJ", "ISKRICE U POKRETU") postaje "Cvetni sjaj", "Iskrice u pokretu".
+			$lower = mb_strtolower( $word );
+			$word  = $prev_caps ? $lower : mb_strtoupper( mb_substr( $lower, 0, 1 ) ) . mb_substr( $lower, 1 );
+			$caps  = true;
+		} elseif ( $i > 0 && preg_match( '/^(Ženska|Ženske|Ženski|Muška|Muške|Muški|Narukvica|Narukvice|Ogrlica|Ogrlice|Minđuše|Mindjuse|Prsten|Prstenje|Lančić|Privezak|Set|Nanogica|Pirsing|Sa|Od|I)$/u', $word ) ) {
+			$word = mb_strtolower( $word );
+		}
+		$prev_caps   = (bool) $caps;
+		$words[ $i ] = $word;
+	}
+	$name = implode( ' ', $words );
+	return '' !== $name ? mb_strtoupper( mb_substr( $name, 0, 1 ) ) . mb_substr( $name, 1 ) : 'Nakit';
+}
+
+/**
+ * Naziv za novi proizvod. Kad posle skidanja brenda i šifre ostane samo vrsta ("Ženska narukvica"),
+ * dodaje se model iz opisa („CRYSALIS“ → "Ženske minđuše Crysalis") ili materijal.
+ *
+ * @param array $item Proizvod iz Store API-ja.
+ * @param array $map  Rezultat carevna_linea_map().
+ */
+function carevna_linea_product_name( array $item, array $map ): string {
+	$name = carevna_linea_clean_name( (string) $item['name'] );
+	if ( ! preg_match( '/^((Ženska|Ženske|Ženski|Muška|Muške|Muški|Viseće|Srebrna|Srebrne|Srebrni|Zlatna|Zlatne|Zlatni)\s)?(narukvica|ogrlica|minđuše|prsten|lančić|privezak|set|nanogica|pirsing|alke|nakit)$/iu', $name ) ) {
+		return $name;
+	}
+	$desc = html_entity_decode( wp_strip_all_tags( (string) ( $item['description'] ?? '' ) ), ENT_QUOTES, 'UTF-8' );
+	if ( preg_match( '/[„"“]\s*([^„"“”]{2,30}?)\s*[“”"]/u', $desc, $m ) && ! preg_match( '/\d{3,}/', $m[1] ) ) {
+		$model = carevna_linea_clean_name( mb_strtoupper( $m[1] ) );
+		if ( 'Nakit' !== $model ) {
+			return $name . ' ' . $model;
+		}
+	}
+	$phrases = array(
+		'hirurski-celik' => 'od hirurškog čelika',
+		'mesing'         => 'sa pozlatom',
+		'srebro-925'     => 'od srebra',
+		'zlato'          => 'od zlata',
+	);
+	foreach ( $map['materials'] as $material ) {
+		if ( isset( $phrases[ $material ] ) ) {
+			return $name . ' ' . $phrases[ $material ];
+		}
+	}
+	return $name;
+}
+
+/**
+ * Opis bez brendova i šifri.
+ *
+ * @param string $html Opis kod Linee.
+ */
+function carevna_linea_clean_description( string $html ): string {
+	foreach ( carevna_linea_brands() as $brand ) {
+		$html = preg_replace( '/\b' . preg_quote( $brand, '/' ) . '\b/iu', '', $html );
+	}
+	$html = preg_replace( '/\b(?=[A-Z0-9\/-]*\d)(?=[A-Z0-9\/-]*[A-Z])[A-Z0-9\/-]{5,}\b/', '', $html );
+	$html = preg_replace( '#<p[^>]*>\s*Detaljnije o proizvodu:\s*</p>#iu', '', $html );
+	return trim( wp_kses_post( $html ) );
+}
+
+/**
+ * Oznake kod Linee za pravila rabata: sve kategorije iz putanja i brend iz naziva (npr. lotus, zlatne-narukvice).
+ *
+ * @param array $item Proizvod iz Store API-ja.
+ */
+function carevna_linea_tags( array $item ): array {
+	$tags = array();
+	foreach ( carevna_linea_paths( $item ) as $path ) {
+		$tags = array_merge( $tags, explode( '/', $path ) );
+	}
+	foreach ( carevna_linea_brands() as $brand ) {
+		if ( preg_match( '/\b' . preg_quote( $brand, '/' ) . '\b/i', (string) ( $item['name'] ?? '' ) ) ) {
+			$tags[] = sanitize_title( $brand );
+		}
+	}
+	return array_values( array_unique( array_filter( $tags ) ) );
+}
+
+/**
+ * Kategorije i materijali koji trebaju za uvoz (napravi ih ako ne postoje).
+ */
+function carevna_linea_ensure_terms() {
+	static $done = false;
+	if ( $done ) {
+		return;
+	}
+	$done = true;
+	$cats = array(
+		'ogrlice'   => 'Ogrlice',
+		'mindjuse'  => 'Minđuše',
+		'narukvice' => 'Narukvice',
+		'prstenje'  => 'Prstenje',
+		'za-njega'  => 'Za njega',
+		'privesci'  => 'Privesci',
+		'setovi'    => 'Setovi',
+		'pirsing'   => 'Pirsing',
+	);
+	foreach ( $cats as $slug => $name ) {
+		if ( ! get_term_by( 'slug', $slug, 'product_cat' ) ) {
+			wp_insert_term( $name, 'product_cat', array( 'slug' => $slug ) );
+		}
+	}
+	if ( taxonomy_exists( 'pa_materijal' ) ) {
+		$materials = array(
+			'hirurski-celik'    => 'Hirurški čelik',
+			'srebro-925'        => 'Srebro 925',
+			'zlato'             => 'Zlato',
+			'mesing'            => 'Mesing',
+			'swarovski-kristal' => 'Swarovski kristal',
+		);
+		foreach ( $materials as $slug => $name ) {
+			if ( ! get_term_by( 'slug', $slug, 'pa_materijal' ) ) {
+				wp_insert_term( $name, 'pa_materijal', array( 'slug' => $slug ) );
+			}
+		}
+	}
+}
+
+/**
+ * ID Linee kao dobavljača kod nas.
+ */
+function carevna_linea_supplier_id(): int {
+	foreach ( carevna_suppliers() as $id => $title ) {
+		if ( 'Linea' === $title ) {
+			return (int) $id;
+		}
+	}
+	return 0;
+}
+
+/**
+ * Upari ili napravi proizvod.
+ *
+ * @param array $item       Proizvod iz Store API-ja.
+ * @param int   $product_id Postojeći proizvod kod nas (0 = novi).
+ * @param array $state      Stanje sinhronizacije (limit novih, broj novih).
+ * @return array ['status' => ..., 'stats' => [...], 'note' => '', 'product_id' => n]
+ */
+function carevna_linea_upsert( array $item, int $product_id, array $state ): array {
+	$map = carevna_linea_map( $item );
+	if ( $map['skip'] ) {
+		return array( 'status' => 'preskoceno' );
+	}
+
+	$minor   = (int) ( $item['prices']['currency_minor_unit'] ?? 2 );
+	$div     = 10 ** $minor;
+	$regular = round( (int) ( $item['prices']['regular_price'] ?? 0 ) / $div );
+	$sale    = round( (int) ( $item['prices']['sale_price'] ?? 0 ) / $div );
+	$on_sale = ! empty( $item['on_sale'] ) && $sale > 0 && $sale < $regular;
+	$stock   = ! empty( $item['is_in_stock'] ) ? 'instock' : 'outofstock';
+	if ( $regular <= 0 || empty( $item['is_purchasable'] ) ) {
+		// Linea ga ne prodaje (cena 0): kod nas nema na stanju, a novi se ne pravi.
+		$stock = 'outofstock';
+		if ( ! $product_id ) {
+			return array( 'status' => 'preskoceno' );
+		}
+		$product = wc_get_product( $product_id );
+		if ( $product && 'instock' === $product->get_stock_status() ) {
+			$product->set_stock_status( 'outofstock' );
+			$product->save();
+			return array( 'status' => 'upareno', 'stats' => array( 'upareno', 'ugaseno' ), 'product_id' => $product_id );
+		}
+		return array( 'status' => 'upareno', 'product_id' => $product_id );
+	}
+
+	/* ---------- Postojeći: cena, akcija, stanje ---------- */
+	if ( $product_id ) {
+		$product = wc_get_product( $product_id );
+		if ( ! $product ) {
+			return array( 'status' => 'greske', 'note' => 'Proizvod #' . $product_id . ' ne postoji.' );
+		}
+		$stats = array( 'upareno' );
+		$note  = '';
+		if ( ! $product->get_meta( '_carevna_izvor_oznake' ) ) {
+			$product->update_meta_data( '_carevna_izvor_oznake', carevna_linea_tags( $item ) );
+			$stats[] = 'oznake';
+		}
+		$old   = (float) $product->get_regular_price();
+		if ( $old > 0 && abs( $regular - $old ) / $old > 0.5 ) {
+			$note = sprintf( 'Cena bi se promenila sa %s na %s din (više od 50%%), nije upisana.', wc_format_decimal( $old, 0 ), wc_format_decimal( $regular, 0 ) );
+		} elseif ( (float) $regular !== $old || ( $on_sale ? (float) $sale : 0.0 ) !== (float) $product->get_sale_price() ) {
+			$product->set_regular_price( (string) $regular );
+			$product->set_sale_price( $on_sale ? (string) $sale : '' );
+			$stats[] = 'cena';
+		}
+		if ( $product->get_stock_status() !== $stock ) {
+			$stats[] = 'instock' === $stock ? 'vraceno' : 'ugaseno';
+			$product->set_stock_status( $stock );
+		}
+		if ( count( $stats ) > 1 ) {
+			$product->save();
+		}
+		return array( 'status' => 'upareno', 'stats' => $stats, 'note' => $note, 'product_id' => $product_id );
+	}
+
+	/* ---------- Novi proizvod (samo ako je na stanju, da ne vučemo fotke za ono što se ne prodaje) ---------- */
+	if ( 'instock' !== $stock ) {
+		return array( 'status' => 'preskoceno' );
+	}
+	if ( ! empty( $state['limit_new'] ) && (int) ( $state['stats']['novo'] ?? 0 ) >= (int) $state['limit_new'] ) {
+		return array( 'status' => 'preskoceno' );
+	}
+	carevna_linea_ensure_terms();
+
+	$code = carevna_linea_code( $item );
+	$sku  = 'LN-' . $code;
+	if ( wc_get_product_id_by_sku( $sku ) ) {
+		$sku .= '-' . (int) $item['id'];
+	}
+
+	$product = new WC_Product_Simple();
+	$product->set_name( carevna_linea_product_name( $item, $map ) );
+	$product->set_status( 'publish' );
+	$product->set_catalog_visibility( 'visible' );
+	$product->set_description( carevna_linea_clean_description( (string) ( $item['description'] ?? '' ) ) );
+	$product->set_short_description( carevna_linea_clean_description( (string) ( $item['short_description'] ?? '' ) ) );
+	$product->set_sku( $sku );
+	$product->set_regular_price( (string) $regular );
+	$product->set_sale_price( $on_sale ? (string) $sale : '' );
+	$product->set_manage_stock( false );
+	$product->set_stock_status( $stock );
+	$product->set_category_ids( carevna_term_ids( 'product_cat', $map['cats'] ) );
+	if ( $map['materials'] && taxonomy_exists( 'pa_materijal' ) ) {
+		$product->set_attributes( array( carevna_product_attribute( 'materijal', carevna_term_ids( 'pa_materijal', $map['materials'] ), false, 0 ) ) );
+	}
+
+	// Fotke: sve osim banera brenda; uvoze se posebno (sporo je), redom kao kod Linee.
+	$images = array();
+	foreach ( (array) ( $item['images'] ?? array() ) as $image ) {
+		$src = (string) ( $image['src'] ?? '' );
+		if ( $src && ! preg_match( '/(guess|lotus|speranza|laura-?p|linea)[-_]?slika/i', $src ) ) {
+			$images[] = esc_url_raw( $src );
+		}
+	}
+
+	$product->update_meta_data( CAREVNA_SUPPLIER_META, carevna_linea_supplier_id() );
+	$product->update_meta_data( '_carevna_linea_id', (int) $item['id'] );
+	$product->update_meta_data( '_carevna_izvor_url', esc_url_raw( (string) ( $item['permalink'] ?? '' ) ) );
+	$product->update_meta_data( '_carevna_izvor_naziv', sanitize_text_field( (string) $item['name'] ) );
+	$product->update_meta_data( '_carevna_izvor_slike', array_values( array_unique( $images ) ) );
+	$product->update_meta_data( '_carevna_izvor_oznake', carevna_linea_tags( $item ) );
+	$product->update_meta_data( '_carevna_novo_od', time() );
+	$product_id = $product->save();
+
+	if ( $images ) {
+		carevna_sync_queue_images( $product_id );
+	}
+
+	$note = '';
+	if ( 'variable' === ( $item['type'] ?? '' ) ) {
+		$note = 'Kod Linee ima varijacije (veličine ili boje), uvezen je kao jedan proizvod sa najnižom cenom. Proveri.';
+	} elseif ( ! $map['materials'] ) {
+		$note = 'Materijal nije prepoznat, upiši ga ručno.';
+	} elseif ( ! $images ) {
+		$note = 'Nema fotke kod Linee.';
+	}
+	return array( 'status' => 'novo', 'stats' => array( 'novo' ), 'note' => $note, 'product_id' => $product_id );
+}

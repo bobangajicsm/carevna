@@ -442,22 +442,22 @@ function carevna_setup_store(): array {
 		update_option(
 			'woocommerce_flat_rate_' . $flat . '_settings',
 			array(
-				'title'      => 'Kurirska služba',
+				'title'      => 'BEX kurirska služba',
 				'tax_status' => 'none',
-				'cost'       => '400',
+				'cost'       => '450',
 			)
 		);
 		$free = $zone->add_shipping_method( 'free_shipping' );
 		update_option(
 			'woocommerce_free_shipping_' . $free . '_settings',
 			array(
-				'title'            => 'Besplatna dostava',
+				'title'            => 'Besplatna dostava (BEX)',
 				'requires'         => 'min_amount',
-				'min_amount'       => '6000',
+				'min_amount'       => '4000',
 				'ignore_discounts' => 'no',
 			)
 		);
-		$log[] = 'Dostava: zona Srbija, kurir 400 din, besplatno od 6.000 din (privremeno)';
+		$log[] = 'Dostava: zona Srbija, BEX 450 din, besplatno od 4.000 din';
 	} else {
 		$log[] = 'Dostava: zona Srbija već postoji, nije menjana';
 	}
@@ -483,3 +483,48 @@ function carevna_setup_store(): array {
 
 	return $log;
 }
+
+/**
+ * Dostava preko BEX-a (dec 2026): kupac ispod 4.000 din plaća 450 din (BEX 374 din do 0,5 kg + 75 din za otkupninu),
+ * od 4.000 din je besplatno. Rok 2–3 radna dana. Proizvodi kojih nema na stanju se ne prikazuju u katalogu.
+ * Pokreće se jednom, posle deploya.
+ */
+function carevna_store_migrate_bex(): void {
+	if ( (int) get_option( 'carevna_store_v' ) >= 2 || ! current_user_can( 'manage_woocommerce' ) ) {
+		return;
+	}
+	foreach ( WC_Shipping_Zones::get_zones() as $zone ) {
+		if ( 'Srbija' !== $zone['zone_name'] ) {
+			continue;
+		}
+		foreach ( $zone['shipping_methods'] as $method ) {
+			$option   = 'woocommerce_' . $method->id . '_' . $method->instance_id . '_settings';
+			$settings = (array) get_option( $option, array() );
+			if ( 'flat_rate' === $method->id ) {
+				$settings['title'] = 'BEX kurirska služba';
+				$settings['cost']  = '450';
+			} elseif ( 'free_shipping' === $method->id ) {
+				$settings['title']      = 'Besplatna dostava (BEX)';
+				$settings['requires']   = 'min_amount';
+				$settings['min_amount'] = '4000';
+			}
+			update_option( $option, $settings );
+		}
+	}
+	carevna_flush_free_min();
+	if ( '' === trim( (string) get_theme_mod( 'carevna_delivery_time', '' ) ) ) {
+		set_theme_mod( 'carevna_delivery_time', '2–3 radna dana' );
+	}
+	$page = get_page_by_path( 'dostava-i-placanje' );
+	if ( $page && false !== strpos( $page->post_content, '[NAZIV KURIRSKE SLUŽBE]' ) ) {
+		wp_update_post(
+			array(
+				'ID'           => $page->ID,
+				'post_content' => str_replace( '[NAZIV KURIRSKE SLUŽBE]', 'BEX', $page->post_content ),
+			)
+		);
+	}
+	update_option( 'woocommerce_hide_out_of_stock_items', 'yes' );
+	update_option( 'carevna_store_v', 2 );
+}
+add_action( 'admin_init', 'carevna_store_migrate_bex' );
