@@ -25,6 +25,8 @@
 	flex: 0 0 100%;
 	display: block;
 	scroll-snap-align: start;
+	background: var(--c-sand); /* multiply se meša sa ovom podlogom, ne sa fotkom ispod */
+	isolation: isolate;
 }
 .product-card__slide img,
 .product-card__slide video {
