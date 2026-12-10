@@ -193,14 +193,14 @@ function carevna_send_supplier_mail( WC_Order $order, int $supplier_id, bool $fo
 	}
 
 	$live = 'yes' === carevna_supplier_get( $supplier_id, 'mail_live' );
-	$to   = (string) carevna_supplier_get( $supplier_id, 'email' );
-	$cc   = (string) carevna_supplier_get( $supplier_id, 'email_cc' );
-	$ours = '' !== $cc ? $cc : (string) get_option( 'woocommerce_email_from_address', get_option( 'admin_email' ) );
-	if ( ! $live || ! is_email( $to ) ) {
-		$recipients = array( $ours );
+	$to   = carevna_parse_emails( (string) carevna_supplier_get( $supplier_id, 'email' ) );
+	$cc   = carevna_parse_emails( (string) carevna_supplier_get( $supplier_id, 'email_cc' ) );
+	$ours = $cc ? $cc[0] : (string) get_option( 'woocommerce_email_from_address', get_option( 'admin_email' ) );
+	if ( ! $live || ! $to ) {
+		$recipients = $cc ? $cc : array( $ours );
 		$test       = true;
 	} else {
-		$recipients = array_filter( array_unique( array( $to, $cc ) ), 'is_email' );
+		$recipients = carevna_parse_emails( implode( ',', array_merge( $to, $cc ) ) );
 		$test       = false;
 	}
 

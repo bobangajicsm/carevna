@@ -44,6 +44,8 @@ function carevna_supplier_metabox( $post ) {
 				echo '<option value="' . esc_attr( $option ) . '"' . selected( $value ? $value : 'dobavljac', $option, false ) . '>' . esc_html( $option_label ) . '</option>';
 			}
 			echo '</select>';
+		} elseif ( 'emails' === $type ) {
+			echo '<input type="text" id="' . esc_attr( $name ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '" class="large-text" inputmode="email" autocomplete="off">';
 		} else {
 			$step = 'number' === $type ? ' step="0.1" min="0" max="100" style="width:90px"' : ' class="regular-text"';
 			echo '<input type="' . esc_attr( $type ) . '" id="' . esc_attr( $name ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '"' . $step . '>'; // phpcs:ignore WordPress.Security.EscapeOutput -- statični atributi.
@@ -72,6 +74,9 @@ add_action(
 			switch ( $field[1] ) {
 				case 'email':
 					$value = sanitize_email( $raw );
+					break;
+				case 'emails':
+					$value = implode( ', ', carevna_parse_emails( $raw ) );
 					break;
 				case 'number':
 					$value = '' === $raw ? '' : (string) min( 100, max( 0, (float) str_replace( ',', '.', $raw ) ) );

@@ -17,14 +17,31 @@ const CAREVNA_LINEA_REBATE_RULES = "zlatne-narukvice = 30\nlotus = 10\nfestina =
 /**
  * Polja dobavljača: ključ => [naziv, tip, pomoć].
  */
+/**
+ * Lista ispravnih mejl adresa iz teksta (odvojene zarezom, tačka-zarezom ili razmakom).
+ *
+ * @param string $raw Tekst sa adresama.
+ * @return string[]
+ */
+function carevna_parse_emails( string $raw ): array {
+	$out = array();
+	foreach ( preg_split( '/[\s,;]+/', $raw, -1, PREG_SPLIT_NO_EMPTY ) as $part ) {
+		$email = sanitize_email( $part );
+		if ( is_email( $email ) && ! isset( $out[ strtolower( $email ) ] ) ) {
+			$out[ strtolower( $email ) ] = $email;
+		}
+	}
+	return array_values( $out );
+}
+
 function carevna_supplier_fields(): array {
 	return array(
 		'legal_name'     => array( 'Pravni naziv', 'text', 'Kako piše u APR-u. Ide u Uslove kupovine kao prodavac.' ),
 		'address'        => array( 'Adresa', 'text', 'Ulica i broj, poštanski broj i mesto.' ),
 		'pib'            => array( 'PIB', 'text', '' ),
 		'mb'             => array( 'Matični broj', 'text', '' ),
-		'email'          => array( 'Mejl za porudžbine', 'email', 'Ovde stiže porudžbina sa stavkama ovog dobavljača.' ),
-		'email_cc'       => array( 'Kopija mejla', 'email', 'Npr. kontakt@carevna.rs, da Tijana vidi svaku porudžbinu.' ),
+		'email'          => array( 'Mejl za porudžbine', 'emails', 'Ovde stiže porudžbina sa stavkama ovog dobavljača. Može više adresa, odvojenih zarezom.' ),
+		'email_cc'       => array( 'Kopija mejla', 'emails', 'Npr. kontakt@carevna.rs, da Tijana vidi svaku porudžbinu. Može više adresa, odvojenih zarezom.' ),
 		'mail_live'      => array( 'Šalji porudžbine dobavljaču', 'checkbox', 'Dok nije uključeno, mejl porudžbine ide samo na kopiju (nama), označen kao PROBA. Uključi kad pustimo sajt.' ),
 		'prefix'         => array( 'Prefiks šifre', 'text', 'Npr. LN. Šifra proizvoda postaje LN-LCL0010GAM, pa se šifre dva dobavljača nikad ne sudare.' ),
 		'rebate'         => array( 'Rabat (%)', 'number', 'Naš procenat od prodaje, osim kad važi izuzetak ispod.' ),
