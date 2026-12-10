@@ -22,6 +22,15 @@ add_action(
 				'description' => 'Kratka oznaka u uglu slike. Ostavi prazno ako ne treba.',
 			)
 		);
+		woocommerce_wp_text_input(
+			array(
+				'id'          => '_carevna_video',
+				'label'       => 'Video (mp4)',
+				'placeholder' => 'https://carevna.rs/wp-content/uploads/...mp4',
+				'desc_tip'    => true,
+				'description' => 'Adresa našeg videa iz Medija. Na kartici se pušta na hover umesto druge fotke, a u galeriji je poslednji.',
+			)
+		);
 		echo '</div>';
 	}
 );
@@ -29,6 +38,9 @@ add_action(
 add_action(
 	'woocommerce_admin_process_product_object',
 	static function ( $product ) {
+		if ( isset( $_POST['_carevna_video'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- Woo proverava nonce.
+			$product->update_meta_data( '_carevna_video', esc_url_raw( wp_unslash( $_POST['_carevna_video'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		}
 		if ( isset( $_POST['_carevna_badge'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- Woo proverava nonce.
 			$product->update_meta_data( '_carevna_badge', sanitize_text_field( wp_unslash( $_POST['_carevna_badge'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		}

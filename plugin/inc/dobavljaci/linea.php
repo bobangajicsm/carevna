@@ -369,7 +369,7 @@ function carevna_linea_upsert( array $item, int $product_id, array $state ): arr
 	$product = new WC_Product_Simple();
 	$product->set_name( carevna_linea_product_name( $item, $map ) );
 	$product->set_status( 'publish' );
-	$product->set_catalog_visibility( 'visible' );
+	$product->set_catalog_visibility( 'hidden' ); // U katalogu tek kad stignu fotke (carevna_sync_import_images).
 	carevna_opis_apply( $product, carevna_opis_build( $item, $map ) ); // Naš tekst, ne Linea opis (SEO).
 	$product->set_sku( $sku );
 	$product->set_regular_price( (string) $regular );

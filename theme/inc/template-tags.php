@@ -153,7 +153,7 @@ function carevna_breadcrumb_items(): array {
 function carevna_trust_strip(): void {
 	$items = array(
 		array( 'cash', 'Plaćanje pouzećem' ),
-		array( 'medal', 'Srebro 925 sa žigom' ),
+		array( 'truck', 'Dostava gratis od 4.000 din' ),
 		array( 'return', 'Povrat 14 dana' ),
 		array( 'gift', 'Poklon kutijica gratis' ),
 	);

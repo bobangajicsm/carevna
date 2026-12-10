@@ -339,6 +339,9 @@ function carevna_sync_import_images( int $product_id ) {
 	$product->set_image_id( array_shift( $ids ) );
 	$product->set_gallery_image_ids( $ids );
 	$product->update_meta_data( '_carevna_slike_uvezene', time() );
+	if ( 'hidden' === $product->get_catalog_visibility() && $product->get_meta( '_carevna_linea_id' ) ) {
+		$product->set_catalog_visibility( 'visible' ); // Sa fotkom može u katalog.
+	}
 	$product->save();
 }
 

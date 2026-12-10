@@ -13,7 +13,7 @@ $carevna_msg = function_exists( 'carevna_newsletter_message' ) ? carevna_newslet
 	<div class="container">
 		<div class="newsletter__box">
 			<div class="newsletter__media">
-				<?php echo carevna_home_image( 'newsletter', 'medium_large', array( 'alt' => '', 'loading' => 'lazy', 'sizes' => '(max-width: 959px) 100vw, 50vw' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<img src="<?php echo esc_url( carevna_home_src( 'newsletter', 'newsletter.jpg', 'medium_large' ) ); ?>" alt="" loading="lazy" style="object-position: 60% 62%">
 			</div>
 			<div class="newsletter__body">
 				<h2 class="newsletter__title">Budi prva koja zna</h2>

@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CAREVNA_VERSION', '0.3.0' );
+define( 'CAREVNA_VERSION', '0.4.0' );
 define( 'CAREVNA_DIR', get_template_directory() );
 define( 'CAREVNA_URI', get_template_directory_uri() );
 
@@ -28,4 +28,5 @@ if ( class_exists( 'WooCommerce' ) ) {
 	require_once CAREVNA_DIR . '/inc/checkout.php';
 	require_once CAREVNA_DIR . '/inc/wishlist.php';
 	require_once CAREVNA_DIR . '/inc/search.php';
+	require_once CAREVNA_DIR . '/inc/home.php';
 }

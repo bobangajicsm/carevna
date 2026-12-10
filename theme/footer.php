@@ -17,7 +17,7 @@ else :
 			<div class="site-footer__brand">
 				<?php carevna_logo( 'footer' ); ?>
 				<p class="site-footer__script">s ljubavlju, Carevna</p>
-				<p class="site-footer__text">Srebrni nakit za svaki dan. Šaljemo širom Srbije.</p>
+				<p class="site-footer__text">Nakit za svaki dan. Šaljemo širom Srbije.</p>
 				<a class="btn btn--outline-light" href="<?php echo esc_url( carevna_viber_url() ); ?>"><?php echo carevna_icon( 'chat' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Piši nam na Viber</a>
 			</div>
 			<nav class="site-footer__nav" aria-label="Prodavnica">
@@ -34,7 +34,7 @@ else :
 			</nav>
 		</div>
 		<div class="site-footer__bottom">
-			<span>© <?php echo esc_html( gmdate( 'Y' ) ); ?> Carevna · <?php echo esc_html( carevna_opt( 'biz_name' ) ); ?> · PIB <?php echo esc_html( carevna_opt( 'biz_pib' ) ); ?> · MB <?php echo esc_html( carevna_opt( 'biz_mb' ) ); ?> · <?php echo esc_html( carevna_opt( 'biz_address' ) ); ?></span>
+			<span>© <?php echo esc_html( gmdate( 'Y' ) ); ?> Carevna</span>
 			<span class="site-footer__legal">
 				<a href="<?php echo esc_url( carevna_page_url( 'uslovi-kupovine' ) ); ?>">Uslovi kupovine</a>
 				<a href="<?php echo esc_url( carevna_page_url( 'politika-privatnosti' ) ); ?>">Politika privatnosti</a>

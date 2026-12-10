@@ -242,8 +242,11 @@ function carevna_setup_menus( array $page_ids ): array {
 				array( 'cat', 'Minđuše', $cat( 'mindjuse' ) ),
 				array( 'cat', 'Narukvice', $cat( 'narukvice' ) ),
 				array( 'cat', 'Prstenje', $cat( 'prstenje' ) ),
-				array( 'cat', 'Pokloni', $cat( 'pokloni' ), 'is-accent' ),
-				array( 'page', 'O nama', $page_ids['o-nama'] ),
+				array( 'custom', 'Srebro', add_query_arg( 'filter_materijal', 'srebro-925', $shop_url ) ),
+				array( 'custom', 'Zlato', add_query_arg( 'filter_materijal', 'zlato', $shop_url ) ),
+				array( 'cat', 'Za njega', $cat( 'za-njega' ) ),
+				array( 'cat', 'Pokloni', $cat( 'pokloni' ) ),
+				array( 'custom', 'Akcija', add_query_arg( 'akcija', '1', $shop_url ), 'is-accent' ),
 			),
 		),
 		'footer_shop' => array(
@@ -646,5 +649,41 @@ add_action(
 		set_transient( 'carevna_tools_log', carevna_seed_dispatch( $action ), 60 );
 		wp_safe_redirect( admin_url( 'tools.php?page=carevna-tools' ) );
 		exit;
+	}
+);
+
+/*
+ * Glavni meni po novom dizajnu (dec 2026): Novo, vrste, Srebro, Zlato, Za njega, Pokloni, Akcija.
+ * Menja se samo meni koji je ostao kakav je napravljen na početku (niko ga nije ručno menjao).
+ */
+add_action(
+	'admin_init',
+	static function () {
+		if ( (int) get_option( 'carevna_menu_v' ) >= 2 || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		update_option( 'carevna_menu_v', 2 );
+		$menu = wp_get_nav_menu_object( 'Glavni meni' );
+		if ( ! $menu ) {
+			return;
+		}
+		$items  = wp_get_nav_menu_items( $menu->term_id );
+		$titles = wp_list_pluck( (array) $items, 'title' );
+		if ( array( 'Novo', 'Ogrlice', 'Minđuše', 'Narukvice', 'Prstenje', 'Pokloni', 'O nama' ) !== $titles ) {
+			return;
+		}
+		if ( function_exists( 'carevna_linea_ensure_terms' ) ) {
+			carevna_linea_ensure_terms();
+		}
+		foreach ( $items as $item ) {
+			wp_delete_post( $item->ID, true );
+		}
+		wp_delete_nav_menu( $menu->term_id );
+		$page_ids = array();
+		foreach ( array( 'o-nama', 'blog', 'dostava-i-placanje', 'povrat-i-zamena', 'nega-srebra', 'velicine-prstena', 'kontakt' ) as $slug ) {
+			$page              = get_page_by_path( $slug );
+			$page_ids[ $slug ] = $page ? (int) $page->ID : 0;
+		}
+		carevna_setup_menus( $page_ids ); // Pravi samo glavni meni; footer meniji već postoje i ostaju.
 	}
 );

@@ -47,6 +47,16 @@ function carevna_card_hover_image_id( WC_Product $product ): int {
 	return $gallery ? (int) $gallery[0] : 0;
 }
 
+/**
+ * Naš video proizvoda (mp4 iz medijateke), za hover na kartici i galeriju. Prazno ako ga nema.
+ *
+ * @param WC_Product $product Proizvod.
+ */
+function carevna_card_video_url( WC_Product $product ): string {
+	$id = $product->get_parent_id() ? $product->get_parent_id() : $product->get_id();
+	return esc_url_raw( (string) get_post_meta( $id, '_carevna_video', true ) );
+}
+
 /*
  * Broj u korpi u kolačiću, da ga JS upiše i na keširanoj strani
  * (keš čuva HTML sa "Korpa (0)" za sve posetioce).

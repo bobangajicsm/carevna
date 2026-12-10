@@ -64,7 +64,8 @@ function carevna_viber_url(): string {
  */
 function carevna_home_images(): array {
 	return array(
-		'hero'       => array( 'Glavna fotka (luk)', '4605a5713056c9af4b6fffe5bbf114a4' ),
+		'hero'        => array( 'Glavna fotka, desktop (nakit na materijalu, nakit desno)', '' ),
+		'hero_mobile' => array( 'Glavna fotka, telefon (uspravna, nakit gore)', '' ),
 		'brand'      => array( 'Poruka brenda (preko cele širine)', 'b7dae95bd64c9f44ff85e8a42e2ffc55' ),
 		'newsletter' => array( 'Newsletter', '20fa76d608851980506a6b0e86737727' ),
 		'insta_1'    => array( 'Nosi se ovako 1', '20b14a030c1222ac74a2f70dcd0b4a1b' ),

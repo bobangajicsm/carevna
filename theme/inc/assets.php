@@ -20,7 +20,9 @@ add_action(
 	static function () {
 		wp_enqueue_style( 'carevna-fonts', CAREVNA_URI . '/assets/css/fonts.css', array(), carevna_asset_version( 'assets/css/fonts.css' ) );
 		wp_enqueue_style( 'carevna', CAREVNA_URI . '/assets/css/main.css', array( 'carevna-fonts' ), carevna_asset_version( 'assets/css/main.css' ) );
+		wp_enqueue_style( 'carevna-v2', CAREVNA_URI . '/assets/css/v2.css', array( 'carevna' ), carevna_asset_version( 'assets/css/v2.css' ) );
 		wp_enqueue_script( 'carevna', CAREVNA_URI . '/assets/js/main.js', array(), carevna_asset_version( 'assets/js/main.js' ), array( 'strategy' => 'defer', 'in_footer' => true ) );
+		wp_enqueue_script( 'carevna-v2', CAREVNA_URI . '/assets/js/v2.js', array( 'carevna' ), carevna_asset_version( 'assets/js/v2.js' ), array( 'strategy' => 'defer', 'in_footer' => true ) );
 		wp_localize_script(
 			'carevna',
 			'carevnaData',
