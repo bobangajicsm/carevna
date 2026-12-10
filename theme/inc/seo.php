@@ -135,7 +135,8 @@ add_filter(
 add_filter(
 	'wp_robots',
 	static function ( $robots ) {
-		if ( is_search() || is_404() || carevna_seo_is_filtered() || ( function_exists( 'is_account_page' ) && is_account_page() ) || is_page( 'omiljeno' ) ) {
+		$empty_cat = function_exists( 'is_product_category' ) && is_product_category() && 0 === (int) $GLOBALS['wp_query']->found_posts;
+		if ( is_search() || is_404() || $empty_cat || carevna_seo_is_filtered() || ( function_exists( 'is_account_page' ) && is_account_page() ) || is_page( 'omiljeno' ) ) {
 			$robots['noindex'] = true;
 			$robots['follow']  = true;
 			unset( $robots['max-image-preview'] );

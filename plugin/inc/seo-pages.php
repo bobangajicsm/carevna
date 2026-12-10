@@ -9,7 +9,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Povećaj kad se promene tekstovi u seo-texts.php: migracija ih upiše gde ih niko nije ručno menjao.
-const CAREVNA_SEO_PAGES_V = 1;
+const CAREVNA_SEO_PAGES_V = 2;
 
 /**
  * Pravila: slug kategorije => da li proizvod pripada. $p = činjenice o proizvodu (carevna_seo_facts).
@@ -26,9 +26,7 @@ function carevna_seo_rules(): array {
 		'nakit-od-hirurskog-celika' => static fn( $p ) => in_array( 'hirurski-celik', $p['mats'], true ),
 		'srebrni-nakit'             => static fn( $p ) => in_array( 'srebro-925', $p['mats'], true ),
 		'srebrne-mindjuse'          => static fn( $p ) => in_array( 'srebro-925', $p['mats'], true ) && in_array( 'mindjuse', $p['cats'], true ),
-		'srebrni-lancici'           => static fn( $p ) => in_array( 'srebro-925', $p['mats'], true ) && in_array( 'ogrlice', $p['cats'], true ) && ( in_array( 'srebrni-lancici', $p['tags'], true ) || preg_match( '/lan[cč]i[cć]/u', $p['name'] ) ),
-		'srebrno-prstenje'          => static fn( $p ) => in_array( 'srebro-925', $p['mats'], true ) && in_array( 'prstenje', $p['cats'], true ),
-		'srebrne-ogrlice'           => static fn( $p ) => in_array( 'srebro-925', $p['mats'], true ) && in_array( 'ogrlice', $p['cats'], true ),
+		'srebrni-lancici'           => static fn( $p ) => in_array( 'srebro-925', $p['mats'], true ) && in_array( 'ogrlice', $p['cats'], true ),
 		'zlatni-nakit'              => static fn( $p ) => in_array( 'zlato', $p['mats'], true ) && ! in_array( 'zlatnici', $p['cats'], true ),
 		'zlatne-mindjuse'           => static fn( $p ) => in_array( 'zlato', $p['mats'], true ) && in_array( 'mindjuse', $p['cats'], true ),
 		'pokloni'                   => static fn( $p ) => ! in_array( 'pirsing', $p['cats'], true ),
@@ -41,7 +39,7 @@ function carevna_seo_rules(): array {
  * Kategorije koje nisu „vrsta“ proizvoda (materijal i pokloni): ne služe kao glavna kategorija u putanji.
  */
 function carevna_seo_secondary_slugs(): array {
-	return array( 'pokloni', 'poklon-za-devojku', 'poklon-za-mamu', 'modni-nakit', 'nakit-od-hirurskog-celika', 'srebrni-nakit', 'srebrne-mindjuse', 'srebrni-lancici', 'srebrno-prstenje', 'srebrne-ogrlice', 'zlatni-nakit', 'zlatne-mindjuse' );
+	return array( 'pokloni', 'poklon-za-devojku', 'poklon-za-mamu', 'modni-nakit', 'nakit-od-hirurskog-celika', 'srebrni-nakit', 'srebrne-mindjuse', 'srebrni-lancici', 'zlatni-nakit', 'zlatne-mindjuse' );
 }
 
 /**
@@ -117,6 +115,12 @@ function carevna_seo_assign( WC_Product $product, bool $save = true ): bool {
  */
 function carevna_seo_install(): array {
 	$log = array();
+	foreach ( array_keys( carevna_seo_retired() ) as $slug ) {
+		$old = get_term_by( 'slug', $slug, 'product_cat' );
+		if ( $old && ! is_wp_error( wp_delete_term( (int) $old->term_id, 'product_cat' ) ) ) {
+			$log[] = 'obrisana: ' . $old->name;
+		}
+	}
 	foreach ( carevna_seo_texts() as $slug => $page ) {
 		$term = get_term_by( 'slug', $slug, 'product_cat' );
 		if ( ! $term ) {
@@ -152,12 +156,43 @@ function carevna_seo_install(): array {
 		update_term_meta( $term->term_id, 'carevna_seo_title', $want['title'] );
 		update_term_meta( $term->term_id, 'carevna_meta', $want['meta'] );
 		update_term_meta( $term->term_id, 'carevna_faq', $want['faq'] );
-		wp_update_term( $term->term_id, 'product_cat', array( 'description' => $want['intro'] ) );
+		wp_update_term( $term->term_id, 'product_cat', array( 'name' => $page['name'], 'description' => $want['intro'] ) );
 		$term = get_term( $term->term_id, 'product_cat' );
 		update_term_meta( $term->term_id, 'carevna_seo_hash', md5( wp_json_encode( carevna_seo_term_fields( $term ) ) ) );
 	}
 	return $log;
 }
+
+/**
+ * SEO strane koje smo ugasili i kuda vode (301).
+ * srebrne-ogrlice: isti proizvodi kao srebrni lančići, pa su spojene u jednu stranu.
+ * srebrno-prstenje: Linea nema srebrno prstenje; vraća se kad budemo imali proizvode.
+ */
+function carevna_seo_retired(): array {
+	return array(
+		'srebrne-ogrlice'  => 'srebrni-lancici',
+		'srebrno-prstenje' => 'prstenje',
+	);
+}
+
+add_action(
+	'template_redirect',
+	static function () {
+		if ( ! is_404() ) {
+			return;
+		}
+		$path = (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		if ( ! preg_match( '#/kategorija/(?:[^/]+/)*([^/]+)/?$#', $path, $m ) ) {
+			return;
+		}
+		$to = carevna_seo_retired()[ $m[1] ] ?? '';
+		$term = $to ? get_term_by( 'slug', $to, 'product_cat' ) : null;
+		if ( $term ) {
+			wp_safe_redirect( get_term_link( $term ), 301 );
+			exit;
+		}
+	}
+);
 
 /**
  * Polja jedne kategorije koja SEO tekst popunjava (za proveru ručnih izmena).
