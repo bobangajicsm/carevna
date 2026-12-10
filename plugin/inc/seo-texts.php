@@ -256,6 +256,19 @@ function carevna_seo_texts(): array {
 			'title'  => 'Poklon za devojku – nakit koji će nositi svaki dan',
 			'meta'   => 'Poklon za devojku za rođendan, godišnjicu ili bez povoda: ogrlice, minđuše i narukvice, u poklon kutijici i sa porukom. Pouzećem.',
 			'intro'  => 'Nakit je poklon koji devojka nosi svaki dan i koji je podseća na tebe. Izabrali smo ogrlice, minđuše i narukvice koje se lako kombinuju, a sve stiže spakovano u poklon kutijici.',
+			'guide'  => '<h2>Kako da izabereš poklon za devojku</h2>
+<p>Kad ne znaš šta da kupiš, nakit je siguran izbor: nosi ga svaki dan, ne zauzima mesto i podseća je na tebe. Gledaj tri stvari: šta već nosi, koju boju metala voli i koliko želiš da potrošiš.</p>
+<h3>Zlatna ili srebrna boja?</h3>
+<p>Pogledaj nakit koji već nosi: sat, prsten, minđuše. Ako nosi žuto, uzmi zlatnu boju, a ako nosi belo, srebrnu. Ako ne možeš da proveriš, ogrlica sa malim priveskom ide uz obe.</p>
+<h3>Šta je najsigurnije</h3>
+<p>Ogrlica sa malim priveskom i male [[alke|alke minđuše]] idu uz svaki stil. Prsten je rizičniji jer moraš da znaš veličinu. Ako hoćeš vredniji poklon, izaberi [[srebrni-nakit|srebrni nakit]] od srebra 925, a za svaki dan su odlični komadi od [[nakit-od-hirurskog-celika|hirurškog čelika]], koji ne tamni.</p>
+<h3>Koliko da potrošiš</h3>
+<p>Lep poklon nađeš i do 2.000 dinara. Do 4.000 su ogrlice, narukvice i minđuše od srebra i čelika, a iznad toga [[setovi|setovi nakita]] i komadi sa Swarovski kristalima. Dostava je besplatna za porudžbine od {besplatno} din.</p>',
+			'faq'    => array(
+				array( 'Da li poklon stiže spakovan?', 'Da. Svaki komad stiže u Carevna poklon kutijici, sa mašnicom i karticom, bez doplate. U porudžbini napiši poruku i stavićemo je na karticu.' ),
+				array( 'Šta da joj kupim ako ne znam njen stil?', 'Ogrlicu sa malim priveskom ili male alke. Idu uz svaki stil, nose se svaki dan i ne moraš da znaš veličinu.' ),
+				array( 'Stiže li poklon na vreme za rođendan?', 'Paket stiže za {dostava}. Ako je rođendan za dan-dva, piši nam na Viber pre porudžbine pa ćemo ti reći da li stiže na vreme.' ),
+			),
 		),
 		'poklon-za-mamu'            => array(
 			'name'   => 'Poklon za mamu',

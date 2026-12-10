@@ -38,6 +38,7 @@ require_once CAREVNA_CORE_DIR . 'inc/pages-seed.php';
 require_once CAREVNA_CORE_DIR . 'inc/category-texts.php';
 require_once CAREVNA_CORE_DIR . 'inc/seo-texts.php';
 require_once CAREVNA_CORE_DIR . 'inc/seo-pages.php';
+require_once CAREVNA_CORE_DIR . 'inc/landing.php';
 require_once CAREVNA_CORE_DIR . 'inc/seed.php';
 require_once CAREVNA_CORE_DIR . 'inc/newsletter.php';
 require_once CAREVNA_CORE_DIR . 'inc/contact.php';

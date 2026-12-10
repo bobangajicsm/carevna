@@ -35,14 +35,40 @@ if ( is_search() ) {
 	$carevna_options = array( 'relevance' => 'Najbliže traženom' ) + $carevna_options;
 }
 $carevna_active  = carevna_active_filter_count();
+
+// Landing strana (glavne ključne reči): hero i izbor gore, H1 u heru, lista proizvoda ispod sa svojim h2.
+$carevna_landing = $carevna_term && function_exists( 'carevna_is_landing' ) && carevna_is_landing();
+$carevna_lp_cfg  = $carevna_landing ? carevna_landing_config( $carevna_term ) : array();
+$carevna_lp      = $carevna_landing ? carevna_landing_products( $carevna_term ) : array();
+$carevna_lp_args = array(
+	'term'     => $carevna_term,
+	'config'   => $carevna_lp_cfg,
+	'products' => $carevna_lp,
+	'title'    => $carevna_title,
+	'intro'    => $carevna_intro,
+	'total'    => $carevna_total,
+);
 ?>
-<main id="main" class="site-main shop">
+<main id="main" class="site-main shop<?php echo $carevna_landing ? ' shop--landing' : ''; ?>">
 	<?php carevna_breadcrumb(); ?>
 
+	<?php
+	if ( $carevna_landing ) {
+		get_template_part( 'template-parts/landing-top', null, $carevna_lp_args );
+	}
+	?>
+
+	<?php if ( $carevna_landing ) : ?>
+		<span id="proizvodi" class="lp-anchor"></span>
+	<?php endif; ?>
 	<div class="shop-bar">
 		<div class="container shop-bar__inner">
 			<div class="shop-bar__title">
-				<h1 class="shop-bar__h1"><?php echo esc_html( $carevna_title ); ?></h1>
+				<?php if ( $carevna_landing ) : ?>
+					<h2 class="shop-bar__h1"><?php echo esc_html( $carevna_lp_cfg['all'] ?? 'Sve ' . mb_strtolower( $carevna_title ) ); ?></h2>
+				<?php else : ?>
+					<h1 class="shop-bar__h1"><?php echo esc_html( $carevna_title ); ?></h1>
+				<?php endif; ?>
 				<span class="shop-bar__count"><?php echo esc_html( carevna_count_products( $carevna_total ) ); ?></span>
 			</div>
 			<div class="shop-bar__actions">
@@ -80,7 +106,7 @@ $carevna_active  = carevna_active_filter_count();
 			<button type="submit" class="btn btn--dark btn--sm">Traži</button>
 		</form>
 	</div>
-	<?php else : ?>
+	<?php elseif ( ! $carevna_landing ) : ?>
 	<div class="container shop-intro">
 		<?php if ( $carevna_intro ) : ?>
 			<div class="shop-intro__text"><?php echo wp_kses_post( $carevna_intro ); ?></div>
@@ -127,6 +153,12 @@ $carevna_active  = carevna_active_filter_count();
 			</div>
 		<?php endif; ?>
 	</div>
+
+	<?php
+	if ( $carevna_landing ) {
+		get_template_part( 'template-parts/landing-bottom', null, $carevna_lp_args );
+	}
+	?>
 
 	<?php if ( $carevna_guide ) : ?>
 		<section class="guide">

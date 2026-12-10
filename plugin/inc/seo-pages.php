@@ -9,7 +9,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Povećaj kad se promene tekstovi u seo-texts.php: migracija ih upiše gde ih niko nije ručno menjao.
-const CAREVNA_SEO_PAGES_V = 2;
+const CAREVNA_SEO_PAGES_V = 3;
 
 /**
  * Pravila: slug kategorije => da li proizvod pripada. $p = činjenice o proizvodu (carevna_seo_facts).

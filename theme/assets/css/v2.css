@@ -618,3 +618,145 @@
 /* Početna: linkovi na strane sa poklonima */
 .gifts__more { margin-top: 22px; text-align: center; font-size: 14px; color: var(--c-muted); }
 .gifts__more a { color: var(--c-ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+
+/* ==========================================================================
+   Landing strane za glavne ključne reči (hero, izbor, svi proizvodi)
+   ========================================================================== */
+
+.lp-hero { background: var(--c-blush); }
+.lp-hero__inner {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+	align-items: center;
+	gap: 56px;
+	padding-block: 56px;
+}
+.lp-hero__text { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.lp-hero__eyebrow { color: var(--c-accent); font-size: 26px; }
+.lp-hero__title { font-family: var(--f-serif); font-size: 58px; line-height: 1.04; letter-spacing: -.01em; }
+.lp-hero__lead { max-width: 480px; font-size: 16px; line-height: 1.7; color: #4A3F3A; }
+.lp-hero__lead p { margin: 0; }
+.lp-hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 6px; }
+.lp-hero__actions .btn { padding: 0 30px; }
+.lp-hero__count { opacity: .7; font-weight: 400; }
+.lp-hero__trust { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; color: #4A3F3A; }
+.lp-hero__trust li { display: inline-flex; align-items: center; gap: 7px; }
+.lp-hero__trust svg { color: var(--c-accent); }
+
+.lp-hero__media { position: relative; }
+.lp-hero__media > img { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; border-radius: 16px; }
+.lp-hero__media--collage { display: grid; grid-template-columns: 1.35fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; aspect-ratio: 5 / 4; }
+.lp-hero__media--n1, .lp-hero__media--n2 { grid-template-rows: 1fr; }
+.lp-hero__media--n1 { grid-template-columns: 1fr; }
+.lp-hero__tile { position: relative; display: block; overflow: hidden; border-radius: 14px; background: var(--c-white); }
+.lp-hero__tile:first-child { grid-row: 1 / -1; }
+.lp-hero__tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease); }
+@media (hover: hover) { .lp-hero__tile:hover img { transform: scale(1.04); } }
+
+.lp-chips { padding-top: 28px; padding-bottom: 4px; }
+
+.lp-section > .container { padding-block: 56px 8px; }
+.lp-section__head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 28px; }
+.lp-section__head--row { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.lp-section__head .script-label { color: var(--c-accent); font-size: 24px; }
+.lp-section__title { font-family: var(--f-serif); font-size: 36px; line-height: 1.12; font-weight: 400; }
+.lp-section__text { max-width: 560px; margin: 4px 0 0; font-size: 15px; line-height: 1.65; color: var(--c-muted); }
+
+.lp-picks { background: var(--c-sand); margin-top: 56px; }
+.lp-picks > .container { padding-block: 64px; }
+.lp-pick + .lp-pick { margin-top: 56px; }
+.lp-pick__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 20px; }
+.lp-pick__title { font-family: var(--f-serif); font-size: 26px; font-weight: 400; line-height: 1.2; }
+.lp-pick__text { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--c-muted); }
+
+.lp-budget { background: var(--c-blush); margin-top: 40px; }
+.lp-budget > .container { padding-block: 48px; }
+.lp-budget__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lp-budget .gift-card { min-height: 220px; }
+
+.lp-with > .container { padding-block: 64px 24px; }
+.lp-with__more { margin-top: 20px; }
+
+.lp-steps { background: var(--c-ink); color: var(--c-bg); margin-top: 56px; }
+.lp-steps > .container { padding-block: 64px; }
+.lp-steps__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 56px; align-items: center; }
+.lp-steps__wrap { display: flex; flex-direction: column; gap: 12px; color: var(--c-dark-text); }
+.lp-steps__wrap svg { color: var(--c-script-light); }
+.lp-steps__title { font-family: var(--f-serif); font-size: 32px; font-weight: 400; line-height: 1.15; color: var(--c-bg); }
+.lp-steps__wrap p { margin: 0; font-size: 15px; line-height: 1.65; }
+.lp-steps__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin: 0; padding: 0; list-style: none; counter-reset: lp-step; }
+.lp-steps__list li { display: flex; flex-direction: column; gap: 8px; counter-increment: lp-step; font-size: 14px; line-height: 1.6; color: var(--c-dark-text); }
+.lp-steps__list li::before { content: counter(lp-step); font-family: var(--f-serif); font-size: 40px; line-height: 1; color: var(--c-script-light); }
+.lp-steps__list strong { font-size: 16px; font-weight: 500; color: var(--c-bg); }
+
+/* Lista svih proizvoda na landing strani: razmak od izbora iznad */
+.shop--landing .shop-bar { margin-top: 56px; }
+.lp-anchor { display: block; height: 0; scroll-margin-top: 90px; }
+.shop--landing .shop-bar__h1 { font-size: 32px; }
+
+@media (max-width: 1100px) {
+	.lp-hero__title { font-size: 46px; }
+	.lp-steps__inner { grid-template-columns: 1fr; gap: 32px; }
+}
+
+@media (max-width: 959px) {
+	/* Landing ide prirodnim redom (lista proizvoda nije odmah ispod naslova kao na običnoj kategoriji) */
+	.shop.shop--landing > *,
+	.shop.shop--landing .shop-bar__title,
+	.shop.shop--landing .shop-bar__actions { order: 0; }
+
+	.lp-hero__inner { grid-template-columns: 1fr; gap: 22px; padding-block: 22px 26px; }
+	.lp-hero__text { gap: 10px; }
+	.lp-hero__eyebrow { font-size: 22px; }
+	.lp-hero__title { font-size: 36px; line-height: 1.08; }
+	.lp-hero__lead { font-size: 14px; line-height: 1.65; }
+	.lp-hero__actions { flex-direction: column; align-items: stretch; width: 100%; gap: 4px; margin-top: 8px; }
+	.lp-hero__actions .btn { width: 100%; }
+	.lp-hero__actions .text-link { align-self: center; min-height: 40px; display: inline-flex; align-items: center; font-size: 12px; }
+	.lp-hero__trust { gap: 6px 14px; font-size: 12px; }
+	.lp-hero__media--collage { gap: 8px; aspect-ratio: 2 / 1; }
+	.lp-hero__media > img { aspect-ratio: 16 / 10; border-radius: 12px; }
+	.lp-hero__tile { border-radius: 10px; }
+
+	.lp-chips { padding-top: 18px; padding-bottom: 0; }
+	.lp-section > .container { padding: 36px 12px 0; }
+	.lp-section__head { margin-bottom: 18px; padding-inline: 8px; }
+	.lp-section__head .script-label { font-size: 21px; }
+	.lp-section__title { font-size: 27px; }
+	.lp-section__text { font-size: 13.5px; }
+	.lp-picks { margin-top: 40px; }
+	.lp-picks > .container { padding-block: 40px; }
+	.lp-pick + .lp-pick { margin-top: 40px; }
+	.lp-pick__head { flex-direction: column; gap: 4px; margin-bottom: 14px; padding-inline: 8px; }
+	.lp-pick__title { font-size: 21px; }
+	.lp-pick__text { font-size: 13px; }
+	.lp-budget { margin-top: 28px; }
+	.lp-budget > .container { padding-block: 32px; }
+	.lp-budget .gift-card { min-height: 0; }
+	.lp-with > .container { padding-block: 40px 8px; }
+	.lp-with__more { margin-inline: 8px; width: auto; }
+	.lp-steps { margin-top: 40px; }
+	.lp-steps > .container { padding: 40px var(--gutter); }
+	.lp-steps__title { font-size: 26px; }
+	.lp-steps__list { grid-template-columns: 1fr; gap: 22px; }
+	.lp-steps__list li { display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; row-gap: 2px; }
+	.lp-steps__list li::before { grid-row: 1 / 3; font-size: 32px; }
+
+	/* Redovi na landingu: jedan red koji se prevlači (2 i po kartice), da strana ne bude preduga */
+	.lp-section .product-grid {
+		display: flex;
+		gap: 10px;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+		margin-inline: -12px;
+		padding-inline: 20px;
+		scroll-padding-inline: 20px;
+	}
+	.lp-section .product-grid::-webkit-scrollbar { display: none; }
+	.lp-section .product-grid > li { flex: 0 0 44%; scroll-snap-align: start; }
+
+	.shop--landing .shop-bar { margin-top: 36px; }
+	.shop--landing .shop-bar__title { padding-top: 36px; }
+	.shop--landing .shop-bar__h1 { font-size: 26px; }
+}

@@ -267,6 +267,16 @@ function carevna_linea_stil( array $item ): array {
 		|| ( null !== $length && $length >= 2.5 && ( null === $hoop || $length >= $hoop + 0.8 ) ) ) {
 		$stil[] = 'visece';
 	}
+	// Za izbor na landing stranama: duge (od 3,5 cm) ili kratke, sa biserom, sa Swarovski kristalom.
+	if ( null !== $length ) {
+		$stil[] = $length >= 3.5 ? 'duge' : 'kratke';
+	}
+	if ( preg_match( '/\bbiser/u', $text ) ) {
+		$stil[] = 'biser';
+	}
+	if ( false !== strpos( $text, 'swarovski' ) ) {
+		$stil[] = 'kristal';
+	}
 	return $stil;
 }
 

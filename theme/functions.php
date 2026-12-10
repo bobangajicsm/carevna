@@ -30,4 +30,5 @@ if ( class_exists( 'WooCommerce' ) ) {
 	require_once CAREVNA_DIR . '/inc/wishlist.php';
 	require_once CAREVNA_DIR . '/inc/search.php';
 	require_once CAREVNA_DIR . '/inc/home.php';
+	require_once CAREVNA_DIR . '/inc/landing.php';
 }
