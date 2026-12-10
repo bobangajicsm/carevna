@@ -16,8 +16,8 @@ else :
 		<div class="site-footer__grid">
 			<div class="site-footer__brand">
 				<?php carevna_logo( 'footer' ); ?>
-				<p class="site-footer__script">s ljubavlju, Carevna</p>
-				<p class="site-footer__text">Osećaj se kao carevna. Šaljemo širom Srbije.</p>
+				<p class="site-footer__script">Osećaj se kao carevna.</p>
+				<p class="site-footer__text">Nakit od srebra, zlata i hirurškog čelika. Svaki komad stiže u poklon kutijici, a imaš 14 dana da se predomisliš.</p>
 				<a class="btn btn--outline-light" href="<?php echo esc_url( carevna_viber_url() ); ?>"><?php echo carevna_icon( 'chat' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Piši nam na Viber</a>
 			</div>
 			<nav class="site-footer__nav" aria-label="Prodavnica">
@@ -28,8 +28,8 @@ else :
 				<p class="site-footer__heading">Pomoć</p>
 				<?php carevna_menu( 'footer_help', 'site-footer__list' ); ?>
 			</nav>
-			<nav class="site-footer__nav site-footer__nav--brand" aria-label="Carevna">
-				<p class="site-footer__heading">Carevna</p>
+			<nav class="site-footer__nav site-footer__nav--brand" aria-label="Upoznaj nas">
+				<p class="site-footer__heading">Upoznaj nas</p>
 				<?php carevna_menu( 'footer_brand', 'site-footer__list' ); ?>
 			</nav>
 		</div>
