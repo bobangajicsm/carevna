@@ -277,6 +277,23 @@ function carevna_linea_stil( array $item ): array {
 	if ( false !== strpos( $text, 'swarovski' ) ) {
 		$stil[] = 'kristal';
 	}
+	// Zatvarač, lanac i motivi iz Lineinog opisa (naš opis ih ne ponavlja uvek), za izbor na landing stranama.
+	$motifs = array(
+		'sraf'     => '/na šraf|na sraf|šrafom/u',
+		'kopca'    => '/kopč|kopc/u',
+		'lancic'   => '/lanč|lanac|lanca|veriž|veriz/u',
+		'cirkon'   => '/cirkon|zircon/u',
+		'srce'     => '/\bsrc[ea]\b|\bsrcem|\bsrcima|\bsrcet|heart/u',
+		'detelina' => '/detelin|clover/u',
+		'zvezda'   => '/zvezd|\bstars?\b/u',
+		'cvet'     => '/cvet|flower/u',
+		'leptir'   => '/leptir|butterfly/u',
+	);
+	foreach ( $motifs as $flag => $re ) {
+		if ( preg_match( $re, $text ) ) {
+			$stil[] = $flag;
+		}
+	}
 	return $stil;
 }
 

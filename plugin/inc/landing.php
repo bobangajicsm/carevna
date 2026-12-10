@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CAREVNA_LANDING_V = 5;
+const CAREVNA_LANDING_V = 6;
 
 /**
  * Podešavanja landing strana: slug kategorije => sadržaj.
@@ -35,6 +35,8 @@ function carevna_landing_pages(): array {
 	$clover = '/detelin|clover/u';
 	$star   = '/zvezd|\bstars?\b/u';
 	$zirc   = '/cirkon|zircon/u';
+	// Oznaka iz Lineinog opisa (stil, upisuje sinhronizacija) ili reč u našem nazivu i opisu.
+	$m      = static fn( array $p, string $flag, string $re ): bool => in_array( $flag, $p['stil'], true ) || (bool) preg_match( $re, $p['name'] . ' ' . $p['text'] );
 
 	return array(
 
@@ -57,7 +59,7 @@ function carevna_landing_pages(): array {
 				array(
 					'title' => 'Diskretne, na šraf',
 					'text'  => 'Mali sjaj na resici, za posao, školu i svaki dan.',
-					'rule'  => static fn( $p ) => $text( $p, '/na šraf|na sraf/u' ) && ! $stil( $p, 'visece' ) && ! $stil( $p, 'alke' ),
+					'rule'  => static fn( $p ) => $m( $p, 'sraf', '/na šraf|na sraf/u' ) && ! $stil( $p, 'visece' ) && ! $stil( $p, 'alke' ),
 				),
 				array(
 					'title' => 'Sa Swarovski kristalom',
@@ -80,12 +82,12 @@ function carevna_landing_pages(): array {
 				array(
 					'title' => 'Glatke, za svaki dan',
 					'text'  => 'Bez kamenčića i bez priveska. Idu uz sve, pa ih nosiš svaki dan.',
-					'rule'  => static fn( $p ) => ! $stil( $p, 'visece' ) && ! $text( $p, $zirc ) && ! $stil( $p, 'kristal' ),
+					'rule'  => static fn( $p ) => ! $stil( $p, 'visece' ) && ! $m( $p, 'cirkon', $zirc ) && ! $stil( $p, 'kristal' ),
 				),
 				array(
 					'title' => 'Sa cirkonima',
 					'text'  => 'Mali red cirkona daje sjaj, a alka ostaje diskretna.',
-					'rule'  => static fn( $p ) => $text( $p, $zirc ) && ! $stil( $p, 'visece' ),
+					'rule'  => static fn( $p ) => $m( $p, 'cirkon', $zirc ) && ! $stil( $p, 'visece' ),
 				),
 				array(
 					'title' => 'Alke sa priveskom',
@@ -108,12 +110,12 @@ function carevna_landing_pages(): array {
 				array(
 					'title' => 'Na kopču ili šraf',
 					'text'  => 'Zatvarač koji se ne otvara lako, pa minđuša ostaje na uvu i kad se dete igra.',
-					'rule'  => static fn( $p ) => $text( $p, '/kopč|kopc|šraf|sraf/u' ),
+					'rule'  => static fn( $p ) => ( $m( $p, 'kopca', '/kopč|kopc/u' ) || $m( $p, 'sraf', '/šraf|sraf/u' ) ),
 				),
 				array(
 					'title' => 'Sa srcem, cvetom ili leptirom',
 					'text'  => 'Mali motivi koje devojčice vole da pokažu.',
-					'rule'  => static fn( $p ) => $text( $p, $heart ) || $text( $p, '/cvet|flower|leptir|butterfly/u' ),
+					'rule'  => static fn( $p ) => $m( $p, 'srce', $heart ) || $m( $p, 'cvet', '/cvet|flower/u' ) || $m( $p, 'leptir', '/leptir|butterfly/u' ),
 				),
 			),
 		),
@@ -127,17 +129,17 @@ function carevna_landing_pages(): array {
 				array(
 					'title' => 'Sa srcem ili detelinom',
 					'text'  => 'Nežan motiv koji se nosi svaki dan, a najčešće se i poklanja.',
-					'rule'  => static fn( $p ) => $text( $p, $heart ) || $text( $p, $clover ),
+					'rule'  => static fn( $p ) => $m( $p, 'srce', $heart ) || $m( $p, 'detelina', $clover ),
 				),
 				array(
 					'title' => 'Tanke, lančić narukvice',
 					'text'  => 'Jedva se osete na ruci i lepo stoje uz sat ili još jednu narukvicu.',
-					'rule'  => static fn( $p ) => $text( $p, '/lančić|lancic|veriž|veriz/u' ) && ! $text( $p, $heart ) && ! $text( $p, $clover ),
+					'rule'  => static fn( $p ) => $m( $p, 'lancic', '/lančić|lancic|veriž|veriz/u' ) && ! $m( $p, 'srce', $heart ) && ! $m( $p, 'detelina', $clover ),
 				),
 				array(
 					'title' => 'Sa cirkonima',
 					'text'  => 'Malo sjaja za izlazak, a dovoljno diskretno i za posao.',
-					'rule'  => static fn( $p ) => $text( $p, $zirc ),
+					'rule'  => static fn( $p ) => $m( $p, 'cirkon', $zirc ),
 				),
 				array(
 					'title' => 'Od srebra 925',
@@ -160,17 +162,17 @@ function carevna_landing_pages(): array {
 				array(
 					'title' => 'Sa srcem',
 					'text'  => 'Klasika koja se nosi svaki dan i najčešće poklanja.',
-					'rule'  => static fn( $p ) => $text( $p, $heart ),
+					'rule'  => static fn( $p ) => $m( $p, 'srce', $heart ),
 				),
 				array(
 					'title' => 'Sa detelinom ili zvezdom',
 					'text'  => 'Mali privezak za sreću, uz majicu i uz haljinu.',
-					'rule'  => static fn( $p ) => $text( $p, $clover ) || $text( $p, $star ),
+					'rule'  => static fn( $p ) => $m( $p, 'detelina', $clover ) || $m( $p, 'zvezda', $star ),
 				),
 				array(
 					'title' => 'Sa cirkonom',
 					'text'  => 'Jedan kamen na tankom lančiću. Diskretno, a vidi se.',
-					'rule'  => static fn( $p ) => $text( $p, $zirc ),
+					'rule'  => static fn( $p ) => $m( $p, 'cirkon', $zirc ),
 				),
 				array(
 					'title' => 'Lančići bez priveska',
@@ -195,7 +197,7 @@ function carevna_landing_pages(): array {
 				array(
 					'title' => 'Male, za svaki dan',
 					'text'  => 'Na šraf, na kopču ili male alke. Ne smetaju ni uz kapu ni uz telefon.',
-					'rule'  => static fn( $p ) => ! $stil( $p, 'visece' ) && ! $stil( $p, 'kristal' ) && ( $stil( $p, 'alke' ) || $stil( $p, 'kratke' ) || $text( $p, '/šraf|sraf|kopč|kopc/u' ) ),
+					'rule'  => static fn( $p ) => ! $stil( $p, 'visece' ) && ! $stil( $p, 'kristal' ) && ( $stil( $p, 'alke' ) || $stil( $p, 'kratke' ) || $m( $p, 'sraf', '/šraf|sraf/u' ) || $m( $p, 'kopca', '/kopč|kopc/u' ) ),
 				),
 				array(
 					'title' => 'Viseće',
@@ -210,7 +212,7 @@ function carevna_landing_pages(): array {
 				array(
 					'title' => 'Sa srcem ili detelinom',
 					'text'  => 'Mali motiv koji se lepo slaže sa istom ogrlicom.',
-					'rule'  => static fn( $p ) => $text( $p, $heart ) || $text( $p, $clover ),
+					'rule'  => static fn( $p ) => $m( $p, 'srce', $heart ) || $m( $p, 'detelina', $clover ),
 				),
 			),
 			'with'  => array(
@@ -229,17 +231,17 @@ function carevna_landing_pages(): array {
 				array(
 					'title' => 'Sa srcem',
 					'text'  => 'Najčešći poklon među srebrnim lančićima, i s razlogom.',
-					'rule'  => static fn( $p ) => $text( $p, $heart ),
+					'rule'  => static fn( $p ) => $m( $p, 'srce', $heart ),
 				),
 				array(
 					'title' => 'Sa detelinom ili zvezdom',
 					'text'  => 'Mali privezak za sreću, za svaki dan.',
-					'rule'  => static fn( $p ) => $text( $p, $clover ) || $text( $p, $star ),
+					'rule'  => static fn( $p ) => $m( $p, 'detelina', $clover ) || $m( $p, 'zvezda', $star ),
 				),
 				array(
 					'title' => 'Sa cirkonom',
 					'text'  => 'Jedan cirkon na tankom lančiću, sjaj bez preterivanja.',
-					'rule'  => static fn( $p ) => $text( $p, $zirc ),
+					'rule'  => static fn( $p ) => $m( $p, 'cirkon', $zirc ),
 				),
 				array(
 					'title' => 'Bez priveska',
@@ -310,7 +312,7 @@ function carevna_landing_pages(): array {
 				array(
 					'title' => 'Srebrna ogrlica sa priveskom',
 					'text'  => 'Nosi je svaki dan i uz sve, od posla do slave.',
-					'rule'  => static fn( $p ) => $cat( $p, 'ogrlice' ) && ( $text( $p, $heart ) || $text( $p, $clover ) || $text( $p, $zirc ) ),
+					'rule'  => static fn( $p ) => $cat( $p, 'ogrlice' ) && ( $m( $p, 'srce', $heart ) || $m( $p, 'detelina', $clover ) || $m( $p, 'cirkon', $zirc ) ),
 				),
 				array(
 					'title' => 'Set: ogrlica i minđuše',
@@ -371,17 +373,17 @@ function carevna_landing_pages(): array {
 				array(
 					'title' => 'Ogrlica sa srcem',
 					'text'  => 'Klasičan poklon koji kaže sve bez reči. Nosi se svaki dan, uz sve.',
-					'rule'  => static fn( $p ) => $cat( $p, 'ogrlice' ) && $text( $p, '/\bsrc[ea]|\bsrcem|\bsrce/u' ),
+					'rule'  => static fn( $p ) => $cat( $p, 'ogrlice' ) && $m( $p, 'srce', $heart ),
 				),
 				array(
 					'title' => 'Minđuše koje će nositi svaki dan',
 					'text'  => 'Male alke i diskretne minđuše su sigurna kombinacija kad ne znaš tačno njen stil.',
-					'rule'  => static fn( $p ) => $cat( $p, 'mindjuse' ) && ! $stil( $p, 'duge' ) && ( $stil( $p, 'alke' ) || $text( $p, '/na šraf|na sraf/u' ) ),
+					'rule'  => static fn( $p ) => $cat( $p, 'mindjuse' ) && ! $stil( $p, 'duge' ) && ( $stil( $p, 'alke' ) || $m( $p, 'sraf', '/na šraf|na sraf/u' ) ),
 				),
 				array(
 					'title' => 'Narukvica sa detelinom ili srcem',
 					'text'  => 'Nežna narukvica koju neće skidati, ni pod satom.',
-					'rule'  => static fn( $p ) => $cat( $p, 'narukvice' ) && $text( $p, '/detelin|\bsrc[ea]|\bsrcem|\bsrce/u' ),
+					'rule'  => static fn( $p ) => $cat( $p, 'narukvice' ) && ( $m( $p, 'detelina', $clover ) || $m( $p, 'srce', $heart ) ),
 				),
 				array(
 					'title' => 'Set: ogrlica i minđuše',
