@@ -647,15 +647,16 @@
 
 .lp-hero__media { grid-area: media; align-self: center; position: relative; }
 .lp-hero__media > img { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; border-radius: 16px; }
-.lp-hero__media--collage { display: grid; grid-template-columns: 1.35fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; aspect-ratio: 5 / 4; }
-.lp-hero__media--n1, .lp-hero__media--n2 { grid-template-rows: 1fr; }
-.lp-hero__media--n1 { grid-template-columns: 1fr; }
+.lp-hero__track { display: grid; grid-template-columns: 1.35fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; aspect-ratio: 5 / 4; }
+.lp-hero__media--n1 .lp-hero__track, .lp-hero__media--n2 .lp-hero__track { grid-template-rows: 1fr; }
+.lp-hero__media--n1 .lp-hero__track { grid-template-columns: 1fr; }
 .lp-hero__tile { position: relative; display: block; overflow: hidden; border-radius: 14px; background: var(--c-white); }
 .lp-hero__tile:first-child { grid-row: 1 / -1; }
-/* Dva proizvoda: dva ista kvadrata */
-.lp-hero__media--n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); aspect-ratio: auto; }
-.lp-hero__media--n2 .lp-hero__tile { grid-row: auto; aspect-ratio: 1 / 1; }
 .lp-hero__tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease); }
+/* Dva proizvoda: dva ista kvadrata */
+.lp-hero__media--n2 .lp-hero__track { grid-template-columns: repeat(2, minmax(0, 1fr)); aspect-ratio: auto; }
+.lp-hero__media--n2 .lp-hero__tile { grid-row: auto; aspect-ratio: 1 / 1; }
+.lp-hero__dots { display: none; }
 @media (hover: hover) { .lp-hero__tile:hover img { transform: scale(1.04); } }
 
 .lp-chips { padding-top: 28px; padding-bottom: 4px; }
@@ -720,16 +721,32 @@
 	.lp-hero__title { font-size: 34px; line-height: 1.1; }
 	.lp-hero__media { margin-top: 16px; }
 	.lp-hero__media > img { aspect-ratio: 4 / 3; border-radius: 12px; }
-	/* Dva ista kvadrata jedan do drugog (bez velike i malih slika) */
-	.lp-hero__media--collage { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; gap: 8px; aspect-ratio: auto; }
-	.lp-hero__tile { aspect-ratio: 1 / 1; border-radius: 12px; }
+	/* Jedna velika slika, sledeći proizvod se prevlači (tačkice ispod) */
+	.lp-hero__track {
+		display: flex;
+		gap: 0;
+		aspect-ratio: auto;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+		border-radius: 14px;
+		background: var(--c-white);
+	}
+	.lp-hero__track::-webkit-scrollbar { display: none; }
+	.lp-hero__tile, .lp-hero__media--n2 .lp-hero__tile { flex: 0 0 100%; aspect-ratio: 4 / 3; border-radius: 0; scroll-snap-align: center; }
 	.lp-hero__tile:first-child { grid-row: auto; }
+	.lp-hero__tile img { object-fit: contain; }
+	.lp-hero__dots { display: flex; justify-content: center; gap: 7px; margin-top: 10px; }
+	.lp-hero__dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--c-line-strong); transition: background .2s, transform .2s; }
+	.lp-hero__dots span.is-active { background: var(--c-ink); transform: scale(1.15); }
 	.lp-hero__lead { margin-top: 16px; font-size: 14px; line-height: 1.65; }
 	.lp-hero__actions { flex-direction: column; align-items: stretch; gap: 4px; margin-top: 16px; }
 	.lp-hero__actions .btn { width: 100%; }
 	.lp-hero__actions .text-link { align-self: center; min-height: 40px; display: inline-flex; align-items: center; font-size: 12px; }
 
 	.shop > .lp-chips { padding-top: 22px; padding-bottom: 0; }
+	/* Putanja u sredini svoje trake, iznad roze hero sekcije */
+	.shop--landing > .breadcrumb { padding-top: 12px; padding-bottom: 12px; }
 	.lp-section > .container { padding: 36px 12px 0; }
 	.lp-section__head { margin-bottom: 18px; padding-inline: 8px; }
 	.lp-section__head .script-label { font-size: 21px; }

@@ -42,6 +42,18 @@
 	$$('.js-menu-open').forEach(function (b) { b.addEventListener('click', openMenu); });
 	$$('.js-menu-close').forEach(function (b) { b.addEventListener('click', closeMenu); });
 
+	/* ---------- Landing hero na telefonu: slajder, tačkica prati sliku ---------- */
+	$$('.js-hero-track').forEach(function (track) {
+		var dots = $$('.lp-hero__dots span', track.parentNode);
+		if (!dots.length) { return; }
+		var mark = function () {
+			var i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+			dots.forEach(function (d, k) { d.classList.toggle('is-active', k === i); });
+		};
+		track.addEventListener('scroll', mark, { passive: true });
+		mark();
+	});
+
 	/* ---------- Podmeni (telefon: otvara se dugmetom pored kategorije) ---------- */
 	$$('.js-sub-toggle').forEach(function (b) {
 		b.addEventListener('click', function () {

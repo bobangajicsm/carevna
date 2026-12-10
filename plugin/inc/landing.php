@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CAREVNA_LANDING_V = 3;
+const CAREVNA_LANDING_V = 4;
 
 /**
  * Podešavanja landing strana: slug kategorije => sadržaj.
@@ -21,7 +21,7 @@ const CAREVNA_LANDING_V = 3;
  * picks   izbor po nameni: naslov, tekst, pravilo nad činjenicama proizvoda
  * with    "uz šta ide": druga kategorija, naslov, tekst
  * lead    jedna kratka rečenica u heru (umesto dužeg uvoda kategorije)
- * image   slug kategorije čija slika ide u hero (inače dva najprodavanija proizvoda)
+ * image   slug kategorije čija slika ide u hero (inače tri najprodavanija proizvoda)
  * best_rule (neobavezno) koji proizvodi smeju u red sa najprodavanijim
  */
 function carevna_landing_pages(): array {
@@ -182,7 +182,7 @@ function carevna_landing_facts( WC_Product $product ): array {
 
 /**
  * Izbor proizvoda za landing stranu: ['hero' => [ID…], 'best' => [ID…], 'picks' => [[ID…], …], 'with' => [ID…]].
- * Hero dobija dva najprodavanija, a red "Najprodavanije" sledeća četiri, da se isti komad ne vidi dva puta jedan ispod drugog.
+ * Hero dobija tri najprodavanija (na telefonu slajder), a red "Najprodavanije" sledeća četiri, da se isti komad ne vidi dva puta.
  * Svaki proizvod se pojavljuje samo jednom (najprodavanije, pa izbori redom). Kešira se 6 sati.
  *
  * @param WP_Term $term Kategorija.
@@ -234,7 +234,7 @@ function carevna_landing_products( WP_Term $term ): array {
 		}
 		$f = $fact( $id );
 		if ( $free( $id, $f ) && ( ! $best_rule || $best_rule( $f ) ) ) {
-			if ( empty( $config['image'] ) && count( $out['hero'] ) < 2 ) {
+			if ( empty( $config['image'] ) && count( $out['hero'] ) < 3 ) {
 				$take( $id, $f, $out['hero'] );
 			} else {
 				$take( $id, $f, $out['best'] );

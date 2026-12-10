@@ -24,7 +24,7 @@ if ( ! empty( $carevna_config['image'] ) ) {
 }
 $carevna_collage = array();
 if ( ! $carevna_hero_img ) {
-	foreach ( array_slice( $carevna_products['hero'] ?: ( $carevna_products['best'] ?? array() ), 0, 2 ) as $carevna_id ) {
+	foreach ( array_slice( $carevna_products['hero'] ?: ( $carevna_products['best'] ?? array() ), 0, 3 ) as $carevna_id ) {
 		$carevna_p = wc_get_product( $carevna_id );
 		if ( $carevna_p && $carevna_p->get_image_id() ) {
 			$carevna_collage[] = $carevna_p;
@@ -40,12 +40,18 @@ if ( ! $carevna_hero_img ) {
 			if ( $carevna_hero_img ) {
 				echo wp_get_attachment_image( $carevna_hero_img, 'large', false, array( 'alt' => $args['title'], 'fetchpriority' => 'high', 'loading' => 'eager' ) );
 			} else {
+				// Računar: kolaž (jedna velika i dve male). Telefon: jedna velika slika, prevlači se na sledeću.
+				echo '<div class="lp-hero__track js-hero-track">';
 				foreach ( $carevna_collage as $carevna_i => $carevna_p ) {
 					printf(
 						'<a class="lp-hero__tile" href="%s">%s</a>',
 						esc_url( $carevna_p->get_permalink() ),
-						wp_get_attachment_image( $carevna_p->get_image_id(), 'woocommerce_single', false, array( 'alt' => $carevna_p->get_name(), 'loading' => $carevna_i < 2 ? 'eager' : 'lazy' ) ) // phpcs:ignore WordPress.Security.EscapeOutput
+						wp_get_attachment_image( $carevna_p->get_image_id(), 'woocommerce_single', false, array( 'alt' => $carevna_p->get_name(), 'loading' => 0 === $carevna_i ? 'eager' : 'lazy' ) ) // phpcs:ignore WordPress.Security.EscapeOutput
 					);
+				}
+				echo '</div>';
+				if ( count( $carevna_collage ) > 1 ) {
+					echo '<div class="lp-hero__dots" aria-hidden="true">' . str_repeat( '<span></span>', count( $carevna_collage ) ) . '</div>';
 				}
 			}
 			?>
