@@ -48,6 +48,9 @@ function carevna_home_tile_images( array $args ): array {
 		if ( $coins && has_term( 'zlatnici', 'product_cat', $product->get_id() ) ) {
 			continue; // Na pločicama nakit, ne zlatnici.
 		}
+		if ( false !== stripos( (string) $product->get_meta( '_carevna_izvor_naziv' ), 'guess' ) ) {
+			continue; // GUESS ima logo na fotki, a brendove ne ističemo.
+		}
 		if ( $product->get_image_id() ) {
 			return array( (int) $product->get_image_id(), carevna_card_hover_image_id( $product ) );
 		}

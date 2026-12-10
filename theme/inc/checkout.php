@@ -241,15 +241,22 @@ add_filter(
 	}
 );
 
-// Već smo u korpi, pa bez dugmeta "Pogledaj korpu".
+// Poruka posle dodavanja: na "ti", kratko; u korpi bez dugmeta "Pregled korpe".
 add_filter(
 	'wc_add_to_cart_message_html',
-	static function ( $message ) {
-		if ( ! carevna_is_add_from_cart() ) {
-			return $message;
+	static function ( $message, $products ) {
+		$names = array();
+		foreach ( (array) $products as $product_id => $qty ) {
+			$names[] = '„' . wp_strip_all_tags( get_the_title( $product_id ) ) . '“';
 		}
-		return trim( (string) preg_replace( '#<a [^>]*wc-forward[^>]*>.*?</a>#s', '', $message ) );
-	}
+		$text = $names ? implode( ', ', $names ) . ( count( $names ) > 1 ? ' su u korpi.' : ' je u korpi.' ) : 'Dodato u korpu.';
+		if ( carevna_is_add_from_cart() || is_cart() ) {
+			return esc_html( $text );
+		}
+		return sprintf( '<a href="%s" tabindex="1" class="button wc-forward">Pogledaj korpu</a> %s', esc_url( wc_get_cart_url() ), esc_html( $text ) );
+	},
+	10,
+	2
 );
 
 /* ===================== Moj nalog ===================== */

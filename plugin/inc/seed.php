@@ -147,7 +147,7 @@ function carevna_setup_site(): array {
 	// Podnaslov sajta (u naslovu početne), ako nije upisan.
 	$tagline = trim( (string) get_option( 'blogdescription' ) );
 	if ( '' === $tagline || in_array( $tagline, array( 'Just another WordPress site', 'Још један WordPress сајт' ), true ) ) {
-		update_option( 'blogdescription', 'Srebrni nakit za svaki dan' );
+		update_option( 'blogdescription', 'Osećaj se kao carevna' );
 	}
 
 	flush_rewrite_rules();

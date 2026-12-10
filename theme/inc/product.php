@@ -211,3 +211,15 @@ add_filter(
 	10,
 	2
 );
+
+// Recenzije: kraća saglasnost za pamćenje imena (bez "sajta" i "komentarišem").
+add_filter(
+	'comment_form_default_fields',
+	static function ( $fields ) {
+		if ( isset( $fields['cookies'] ) && function_exists( 'is_product' ) && is_product() ) {
+			$fields['cookies'] = '<p class="comment-form-cookies-consent"><input id="wp-comment-cookies-consent" name="wp-comment-cookies-consent" type="checkbox" value="yes"> <label for="wp-comment-cookies-consent">Zapamti moje ime i email za sledeću recenziju.</label></p>';
+		}
+		unset( $fields['url'] );
+		return $fields;
+	}
+);

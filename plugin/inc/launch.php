@@ -341,3 +341,14 @@ add_action(
 		}
 	}
 );
+
+// Podnaslov sajta (naslov početne u Google-u i na kartici): slogan umesto starog "Srebrni nakit".
+add_action(
+	'admin_init',
+	static function () {
+		$tagline = (string) get_option( 'blogdescription' );
+		if ( false !== stripos( $tagline, 'srebrni nakit' ) ) {
+			update_option( 'blogdescription', 'Osećaj se kao carevna' );
+		}
+	}
+);
