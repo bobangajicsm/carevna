@@ -508,3 +508,22 @@
 	.rate-block { padding: 18px 16px; }
 	.rate-who { grid-template-columns: 1fr; }
 }
+
+/* SEO strane: linkovi u vodiču i česta pitanja ispod proizvoda */
+.guide p a { color: var(--c-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--c-line); }
+.guide p a:hover { color: var(--c-accent); text-decoration-color: currentColor; }
+.guide--faq { background: var(--c-blush); }
+.guide--faq .guide__inner { padding-top: 72px; padding-bottom: 72px; }
+.faq-list { margin-top: 8px; padding: 0 24px; background: var(--c-bg); }
+.faq-item + .faq-item { border-top: 1px solid var(--c-line); }
+.faq-item summary { position: relative; display: flex; align-items: center; min-height: 60px; padding: 14px 32px 14px 0; font-family: var(--f-serif); font-size: 18px; line-height: 1.3; list-style: none; cursor: pointer; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: "+"; position: absolute; right: 0; top: 50%; font-family: var(--f-sans, inherit); font-size: 22px; line-height: 1; transform: translateY(-50%); transition: transform .2s var(--ease); }
+.faq-item[open] summary::after { transform: translateY(-50%) rotate(45deg); }
+.faq-item summary:hover { color: var(--c-accent); }
+.faq-item__a p { margin: 0; padding: 0 0 20px; font-size: 15px; line-height: 1.7; color: var(--c-muted); text-align: left; }
+@media (max-width: 760px) {
+	.guide--faq .guide__inner { padding-top: 56px; padding-bottom: 56px; }
+	.faq-list { padding: 0 16px; }
+	.faq-item summary { font-size: 17px; }
+}

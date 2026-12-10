@@ -67,7 +67,7 @@ function carevna_seo_context(): array {
 		}
 	} elseif ( function_exists( 'is_product_category' ) && ( is_product_category() || is_product_tag() ) ) {
 		$term  = get_queried_object();
-		$desc  = $term->description;
+		$desc  = (string) get_term_meta( $term->term_id, 'carevna_meta', true ) ?: $term->description;
 		$image = (int) get_term_meta( $term->term_id, 'thumbnail_id', true );
 		$url   = get_term_link( $term );
 	} elseif ( function_exists( 'is_shop' ) && is_shop() && ! is_search() ) {
@@ -102,9 +102,17 @@ function carevna_seo_context(): array {
 add_filter(
 	'document_title_parts',
 	static function ( $parts ) {
-		if ( function_exists( 'is_product_category' ) && is_product_category() ) {
-			$h1 = (string) get_term_meta( get_queried_object_id(), 'carevna_h1', true );
-			if ( '' !== $h1 ) {
+		if ( is_front_page() ) {
+			$parts = array(
+				'title' => 'Ženski nakit online: minđuše, ogrlice i narukvice',
+				'site'  => get_bloginfo( 'name' ),
+			);
+		} elseif ( function_exists( 'is_product_category' ) && is_product_category() ) {
+			$seo = (string) get_term_meta( get_queried_object_id(), 'carevna_seo_title', true );
+			$h1  = (string) get_term_meta( get_queried_object_id(), 'carevna_h1', true );
+			if ( '' !== $seo ) {
+				$parts['title'] = $seo;
+			} elseif ( '' !== $h1 ) {
 				$parts['title'] = $h1;
 			}
 		} elseif ( function_exists( 'is_shop' ) && is_shop() && ! is_search() ) {
@@ -273,4 +281,54 @@ add_filter(
 		unset( $taxonomies['post_tag'], $taxonomies['product_tag'], $taxonomies['post_format'] );
 		return $taxonomies;
 	}
+);
+
+/**
+ * Pitanja i odgovori za kategoriju: njena pitanja, pa zajednička (dostava, povrat).
+ *
+ * @param WP_Term $term Kategorija.
+ */
+function carevna_category_faq( WP_Term $term ): array {
+	$faq = get_term_meta( $term->term_id, 'carevna_faq', true );
+	$faq = is_array( $faq ) ? $faq : array();
+	if ( ! $faq && '' === (string) get_term_meta( $term->term_id, 'carevna_seo_title', true ) ) {
+		return array();
+	}
+	if ( function_exists( 'carevna_seo_faq_common' ) ) {
+		$faq = array_merge( $faq, carevna_seo_faq_common() );
+	}
+	$out = array();
+	foreach ( $faq as $row ) {
+		if ( ! empty( $row[0] ) && ! empty( $row[1] ) ) {
+			$out[] = array( (string) $row[0], function_exists( 'carevna_seo_fill' ) ? carevna_seo_fill( (string) $row[1] ) : (string) $row[1] );
+		}
+	}
+	return $out;
+}
+
+// FAQ schema na kategorijama (Google može da prikaže pitanja ispod rezultata).
+add_action(
+	'wp_head',
+	static function () {
+		if ( ! function_exists( 'is_product_category' ) || ! is_product_category() || carevna_seo_is_filtered() || is_paged() ) {
+			return;
+		}
+		$faq = carevna_category_faq( get_queried_object() );
+		if ( ! $faq ) {
+			return;
+		}
+		$items = array();
+		foreach ( $faq as $row ) {
+			$items[] = array(
+				'@type'          => 'Question',
+				'name'           => $row[0],
+				'acceptedAnswer' => array(
+					'@type' => 'Answer',
+					'text'  => wp_strip_all_tags( $row[1] ),
+				),
+			);
+		}
+		echo '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => $items ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . "</script>\n";
+	},
+	30
 );

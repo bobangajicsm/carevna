@@ -49,7 +49,14 @@ function carevna_product_badge( $product ): string {
 	if ( ! $product ) {
 		return '';
 	}
-	return (string) $product->get_meta( '_carevna_badge' );
+	$badge = (string) $product->get_meta( '_carevna_badge' );
+	if ( '' === $badge ) {
+		$rank = (int) $product->get_meta( '_carevna_rank' );
+		if ( $rank > 0 && $rank <= 30 && $product->is_in_stock() ) {
+			$badge = 'Najprodavanije';
+		}
+	}
+	return $badge;
 }
 
 /**

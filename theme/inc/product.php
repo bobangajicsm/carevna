@@ -178,8 +178,9 @@ function carevna_style_with( WC_Product $product, int $limit = 3 ): array {
  */
 function carevna_primary_category( WC_Product $product ): ?WP_Term {
 	$terms = wc_get_product_terms( $product->get_id(), 'product_cat', array( 'orderby' => 'parent', 'order' => 'DESC' ) );
+	$skip = function_exists( 'carevna_seo_secondary_slugs' ) ? carevna_seo_secondary_slugs() : array( 'pokloni' );
 	foreach ( $terms as $term ) {
-		if ( 'pokloni' !== $term->slug ) {
+		if ( ! in_array( $term->slug, $skip, true ) ) {
 			return $term;
 		}
 	}
@@ -222,4 +223,23 @@ add_filter(
 		unset( $fields['url'] );
 		return $fields;
 	}
+);
+
+// Alt tekst za fotke proizvoda bez alt-a: naziv proizvoda (Google slike i čitači ekrana).
+add_filter(
+	'wp_get_attachment_image_attributes',
+	static function ( $attr, $attachment ) {
+		if ( ! empty( $attr['alt'] ) || ( isset( $attr['class'] ) && false !== strpos( (string) $attr['class'], 'product-card__hover' ) ) ) {
+			return $attr;
+		}
+		$parent = get_post_parent( $attachment );
+		if ( $parent && 'product' === $parent->post_type ) {
+			$attr['alt'] = get_the_title( $parent );
+		} elseif ( isset( $GLOBALS['product'] ) && is_a( $GLOBALS['product'], 'WC_Product' ) ) {
+			$attr['alt'] = $GLOBALS['product']->get_name();
+		}
+		return $attr;
+	},
+	10,
+	2
 );

@@ -198,6 +198,9 @@ function carevna_sync_run_all( string $key, string $trigger = '21h' ) {
  */
 function carevna_sync_finish( string $key, string $status ) {
 	global $wpdb;
+	if ( 'gotovo' === $status && ! wp_next_scheduled( 'carevna_refresh_popularity' ) ) {
+		wp_schedule_single_event( time() + 60, 'carevna_refresh_popularity' ); // Mesta po prodaji kod Linee.
+	}
 	$adapter = carevna_sync_adapters()[ $key ];
 	$state   = carevna_sync_state( $key );
 	$runs    = carevna_sync_runs( $key );

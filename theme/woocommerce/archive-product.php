@@ -19,7 +19,13 @@ if ( is_search() ) {
 	$carevna_title = '' !== $carevna_search ? 'Pretraga: „' . $carevna_search . '“' : 'Pretraga';
 	$carevna_intro = '';
 }
-$carevna_guide = $carevna_term ? get_term_meta( $carevna_term->term_id, 'carevna_guide', true ) : '';
+$carevna_guide = $carevna_term ? (string) get_term_meta( $carevna_term->term_id, 'carevna_guide', true ) : '';
+$carevna_guide = ( $carevna_guide && function_exists( 'carevna_seo_fill' ) ) ? carevna_seo_fill( $carevna_guide ) : $carevna_guide;
+$carevna_faq   = ( $carevna_term && ! is_paged() && function_exists( 'carevna_category_faq' ) ) ? carevna_category_faq( $carevna_term ) : array();
+if ( is_paged() ) {
+	$carevna_guide = '';
+}
+wc_set_loop_prop( 'carevna_heading', 'h3' );
 $carevna_total = (int) wc_get_loop_prop( 'total' );
 $carevna_sort  = wc_get_loop_prop( 'is_search' ) ? 'relevance' : apply_filters( 'woocommerce_default_catalog_orderby', 'popularity' );
 // phpcs:ignore WordPress.Security.NonceVerification
@@ -127,6 +133,22 @@ $carevna_active  = carevna_active_filter_count();
 			<div class="guide__inner">
 				<p class="script-label">mali vodič</p>
 				<?php echo wp_kses_post( $carevna_guide ); ?>
+			</div>
+		</section>
+	<?php endif; ?>
+
+	<?php if ( $carevna_faq ) : ?>
+		<section class="guide guide--faq">
+			<div class="guide__inner">
+				<h2>Česta pitanja</h2>
+				<div class="faq-list">
+					<?php foreach ( $carevna_faq as $carevna_row ) : ?>
+						<details class="faq-item">
+							<summary><?php echo esc_html( $carevna_row[0] ); ?></summary>
+							<div class="faq-item__a"><p><?php echo wp_kses_post( $carevna_row[1] ); ?></p></div>
+						</details>
+					<?php endforeach; ?>
+				</div>
 			</div>
 		</section>
 	<?php endif; ?>

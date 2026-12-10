@@ -287,6 +287,12 @@ add_filter(
 		if ( ! ( $query->is_post_type_archive( 'product' ) || $query->is_tax( 'product_cat' ) ) ) {
 			return $clauses;
 		}
+		// „Najpopularnije“: naša prodaja, pa Lineina prodaja (_carevna_pop), da top selleri budu na vrhu.
+		$orderby = isset( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : apply_filters( 'woocommerce_default_catalog_orderby', get_option( 'woocommerce_default_catalog_orderby', 'popularity' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		if ( 'popularity' === $orderby ) {
+			$clauses['join']   .= " LEFT JOIN {$wpdb->postmeta} cpop ON ( cpop.post_id = {$wpdb->posts}.ID AND cpop.meta_key = '_carevna_pop' )";
+			$clauses['orderby'] = 'CAST( COALESCE( cpop.meta_value, 0 ) AS UNSIGNED ) DESC' . ( trim( (string) $clauses['orderby'] ) ? ', ' . $clauses['orderby'] : '' );
+		}
 		if ( $query->is_tax( 'product_cat', 'za-njega' ) ) {
 			return $clauses;
 		}

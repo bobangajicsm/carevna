@@ -359,6 +359,9 @@ function carevna_linea_upsert( array $item, int $product_id, array $state ): arr
 			$stats[] = 'instock' === $stock ? 'vraceno' : 'ugaseno';
 			$product->set_stock_status( $stock );
 		}
+		if ( function_exists( 'carevna_seo_assign' ) && carevna_seo_assign( $product, false ) ) {
+			$stats[] = 'kategorije';
+		}
 		if ( count( $stats ) > 1 ) {
 			$product->save();
 		}
@@ -412,6 +415,9 @@ function carevna_linea_upsert( array $item, int $product_id, array $state ): arr
 	$product->update_meta_data( '_carevna_izvor_oznake', carevna_linea_tags( $item ) );
 	$product->update_meta_data( '_carevna_novo_od', time() );
 	$product_id = $product->save();
+	if ( function_exists( 'carevna_seo_assign' ) ) {
+		carevna_seo_assign( $product );
+	}
 
 	if ( $images ) {
 		carevna_sync_queue_images( $product_id );
