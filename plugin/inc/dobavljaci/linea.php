@@ -506,9 +506,11 @@ function carevna_linea_unique_name( string $name, int $linea_id, int $exclude = 
 }
 
 /**
- * Jednom: proizvodi koji dele opšti naziv dobijaju ime modela (i nov slug).
+ * Proizvodi koji dele opšti naziv dobijaju ime modela (i nov slug), najviše $limit po pozivu.
+ *
+ * @param int $limit Koliko najviše u jednom zahtevu (hosting prekida duge zahteve).
  */
-function carevna_linea_dedupe_names(): int {
+function carevna_linea_dedupe_names( int $limit = 30 ): int {
 	global $wpdb;
 	$rows    = $wpdb->get_results( "SELECT p.ID, p.post_title, m.meta_value AS linea FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_carevna_linea_id' WHERE p.post_type = 'product' AND p.post_status <> 'trash' ORDER BY p.ID" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	$count   = array_count_values( wp_list_pluck( $rows, 'post_title' ) );
@@ -529,6 +531,9 @@ function carevna_linea_dedupe_names(): int {
 			)
 		);
 		++$renamed;
+		if ( $renamed >= $limit ) {
+			break;
+		}
 	}
 	return $renamed;
 }
@@ -536,13 +541,17 @@ function carevna_linea_dedupe_names(): int {
 add_action(
 	'admin_init',
 	static function () {
-		if ( (int) get_option( 'carevna_names_v', 0 ) >= 1 ) {
+		// Po 30 na svako otvaranje admina, dok ima posla (prvi pokušaj sa svima odjednom je hosting prekinuo).
+		if ( (int) get_option( 'carevna_names_v', 0 ) >= 2 || wp_doing_ajax() ) {
 			return;
 		}
-		update_option( 'carevna_names_v', 1 );
-		if ( function_exists( 'set_time_limit' ) ) {
-			set_time_limit( 300 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions
+		if ( ! carevna_sync_try_lock( 'carevna_names_lock', 120 ) ) {
+			return;
 		}
-		set_transient( 'carevna_names_v1_log', carevna_linea_dedupe_names(), DAY_IN_SECONDS );
+		$renamed = carevna_linea_dedupe_names( 30 );
+		carevna_sync_unlock( 'carevna_names_lock' );
+		if ( $renamed < 30 ) {
+			update_option( 'carevna_names_v', 2 );
+		}
 	}
 );
