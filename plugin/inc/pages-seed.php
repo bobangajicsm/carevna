@@ -163,7 +163,7 @@ function carevna_pages_content(): array {
 				array( 'p', 'Sajt carevna.rs vodi ' . $seller . ' (u daljem tekstu: Carevna). Carevna prikazuje ponudu, prima porudžbine i odgovara na pitanja kupaca.' ),
 				array( 'p', 'Nakit prodaju prodavci navedeni ispod. Svaki prodavac je prodavac za svoje proizvode: izdaje račun, šalje paket i odgovara za saobraznost robe. Ko je prodavac za koji proizvod piše u potvrdi porudžbine i na računu koji dobijaš uz paket.' ),
 				array( 'raw', '[carevna_prodavci]' ),
-				array( 'p', 'Za sva pitanja, odustanak i reklamacije javi se Carevni: email [carevna polje="email"], Viber [carevna polje="phone"]. Zahtev prosleđujemo prodavcu i vodimo ga do kraja.' ),
+				array( 'p', 'Za sva pitanja, odustanak i reklamacije javi se Carevni: email [carevna polje="email"] ili poruka na [carevna_viber]. Zahtev prosleđujemo prodavcu i vodimo ga do kraja.' ),
 				array( 'p', 'Ovi uslovi važe za kupovinu na sajtu carevna.rs. Kupovinom potvrđuješ da si ih pročitala i da se slažeš sa njima. Na odnose koji ovde nisu uređeni primenjuju se Zakon o zaštiti potrošača, Zakon o elektronskoj trgovini i Zakon o obligacionim odnosima.' ),
 				array( 'h2', '2. Porudžbina i ugovor' ),
 				array( 'p', 'Porudžbinu šalješ klikom na dugme „Potvrdi porudžbinu“ na naplati. Ugovor o prodaji na daljinu zaključuješ sa prodavcem robe, i zaključen je kada ti potvrdimo porudžbinu mejlom, porukom ili telefonom. Ako proizvod u međuvremenu nije dostupan, javićemo ti se i ta stavka se poništava bez troškova za tebe.' ),
@@ -344,5 +344,26 @@ add_action(
 		}
 		update_option( 'carevna_pages_v', 2 );
 		set_transient( 'carevna_pages_v2_log', carevna_update_pages_linea(), DAY_IN_SECONDS );
+	}
+);
+
+// Broj se više ne ispisuje u Uslovima (spam): umesto broja link „Viber“.
+add_action(
+	'admin_init',
+	static function () {
+		if ( (int) get_option( 'carevna_pages_v', 0 ) >= 3 ) {
+			return;
+		}
+		update_option( 'carevna_pages_v', 3 );
+		$page = get_page_by_path( 'uslovi-kupovine' );
+		$old  = 'email [carevna polje="email"], Viber [carevna polje="phone"].';
+		if ( $page && false !== strpos( (string) $page->post_content, $old ) ) {
+			wp_update_post(
+				array(
+					'ID'           => $page->ID,
+					'post_content' => str_replace( $old, 'email [carevna polje="email"] ili poruka na [carevna_viber].', (string) $page->post_content ),
+				)
+			);
+		}
 	}
 );

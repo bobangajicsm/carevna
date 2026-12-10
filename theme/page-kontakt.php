@@ -10,24 +10,27 @@ defined( 'ABSPATH' ) || exit;
 
 get_header();
 
-$carevna_phone     = carevna_opt( 'phone' );
 $carevna_email     = carevna_opt( 'email' );
 $carevna_hours     = carevna_opt( 'hours' );
-$carevna_viber     = preg_replace( '/[^\d+]/', '', carevna_opt( 'viber' ) );
 $carevna_insta     = carevna_opt( 'instagram' );
 $carevna_handle    = carevna_instagram_handle();
 $carevna_notice    = function_exists( 'carevna_contact_notice' ) ? carevna_contact_notice() : array();
 $carevna_has_email = ! carevna_is_placeholder( $carevna_email ) && is_email( $carevna_email );
+$carevna_has_phone = '' !== carevna_contact_target( 'viber' );
 
 // Kanali: [klasa, ikona, naziv, vrednost, link, poziv ili napomena, da li je napomena].
+// Broj i mejl se ne ispisuju (spam): linkovi otvaraju Viber, poziv ili mejl tek na klik.
 $carevna_channels = array(
-	array( 'contact-card--dark', 'chat', 'Viber', $carevna_phone, $carevna_viber ? 'viber://chat?number=' . rawurlencode( $carevna_viber ) : '#kontakt-forma', 'Otvori Viber', false ),
-	array( 'contact-card--sand', 'mail', 'Email', $carevna_email, $carevna_has_email ? 'mailto:' . $carevna_email : '#kontakt-forma', 'Piši nam', false ),
+	array( 'contact-card--dark', 'chat', 'Viber', 'Pošalji poruku', carevna_contact_link( 'viber' ), 'Otvori Viber', false ),
+	array( 'contact-card--sand', 'mail', 'Email', 'Pošalji mejl', $carevna_has_email ? carevna_contact_link( 'mejl' ) : '#kontakt-forma', 'Piši nam', false ),
 	array( 'contact-card--blush', 'instagram', 'Instagram', $carevna_handle ? $carevna_handle : '[Instagram]', $carevna_insta, 'Piši u DM', false ),
-	carevna_is_placeholder( $carevna_hours ) || '' === trim( $carevna_hours )
-		? array( 'contact-card--line', 'clock', 'Porudžbine', 'Primamo 0–24', '', 'Šaljemo radnim danima.', true )
-		: array( 'contact-card--line', 'clock', 'Radno vreme', $carevna_hours, '', 'Porudžbine primamo 0–24.', true ),
+	$carevna_has_phone
+		? array( 'contact-card--line', 'phone', 'Telefon', 'Pozovi nas', carevna_contact_link( 'poziv' ), 'Pozovi', false )
+		: array( 'contact-card--line', 'clock', 'Porudžbine', 'Primamo 0–24', '', 'Šaljemo radnim danima.', true ),
 );
+if ( ! carevna_is_placeholder( $carevna_hours ) && '' !== trim( $carevna_hours ) ) {
+	$carevna_channels[] = array( 'contact-card--line', 'clock', 'Radno vreme', $carevna_hours, '', 'Porudžbine primamo 0–24.', true );
+}
 ?>
 <main id="main" class="site-main contact">
 	<?php carevna_breadcrumb(); ?>
@@ -116,15 +119,15 @@ $carevna_channels = array(
 
 	<section class="container seller" aria-labelledby="seller-title">
 		<div class="seller__intro">
-			<h2 class="seller__title" id="seller-title">Podaci o prodavcu</h2>
-			<p class="seller__text">Carevna je online prodavnica nakita. Šaljemo širom Srbije.</p>
+			<h2 class="seller__title" id="seller-title">Podaci o firmi</h2>
+			<p class="seller__text">Sajt carevna.rs vodi firma ispod. Prodavci nakita su navedeni u <a href="<?php echo esc_url( get_permalink( (int) get_option( 'woocommerce_terms_page_id' ) ) ); ?>">Uslovima kupovine</a>.</p>
 		</div>
 		<dl class="seller__data">
 			<dt>Naziv</dt><dd><?php echo esc_html( carevna_opt( 'biz_name' ) ); ?></dd>
 			<dt>PIB</dt><dd><?php echo esc_html( carevna_opt( 'biz_pib' ) ); ?></dd>
 			<dt>Matični broj</dt><dd><?php echo esc_html( carevna_opt( 'biz_mb' ) ); ?></dd>
 			<dt>Adresa</dt><dd><?php echo esc_html( carevna_opt( 'biz_address' ) ); ?></dd>
-			<dt>Email</dt><dd><?php echo esc_html( $carevna_email ); ?></dd>
+			<dt>Email</dt><dd><?php echo $carevna_has_email ? antispambot( $carevna_email ) : esc_html( $carevna_email ); // phpcs:ignore WordPress.Security.EscapeOutput ?></dd>
 		</dl>
 	</section>
 

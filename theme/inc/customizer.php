@@ -49,16 +49,73 @@ function carevna_free_shipping_label(): string {
 }
 
 /**
- * Link za Viber razgovor (ili stranica Kontakt dok broj nije upisan).
+ * Pravi cilj kontakt linka: viber://, tel: ili mailto: (prazno ako podatak nije upisan).
+ *
+ * @param string $kind viber | poziv | mejl.
  */
-function carevna_viber_url(): string {
+function carevna_contact_target( string $kind ): string {
 	$number = preg_replace( '/[^\d+]/', '', carevna_opt( 'viber' ) );
-	if ( $number ) {
-		return 'viber://chat?number=' . rawurlencode( $number );
+	$email  = carevna_opt( 'email' );
+	switch ( $kind ) {
+		case 'viber':
+			return $number ? 'viber://chat?number=' . rawurlencode( $number ) : '';
+		case 'poziv':
+			return $number ? 'tel:' . $number : '';
+		case 'mejl':
+			return is_email( $email ) ? 'mailto:' . $email : '';
+	}
+	return '';
+}
+
+/**
+ * Link za Viber, poziv ili mejl. Broj i adresa nisu u HTML-u (zbog spama): link vodi na
+ * /?carevna_go=viber, a sajt tek na klik preusmerava na viber://, tel: ili mailto:.
+ *
+ * @param string $kind viber | poziv | mejl.
+ */
+function carevna_contact_link( string $kind ): string {
+	if ( '' !== carevna_contact_target( $kind ) ) {
+		return add_query_arg( 'carevna_go', $kind, home_url( '/' ) );
 	}
 	$contact = get_page_by_path( 'kontakt' );
-	return $contact ? get_permalink( $contact ) : home_url( '/' );
+	return $contact ? get_permalink( $contact ) . '#kontakt-forma' : home_url( '/' );
 }
+
+/**
+ * Link za Viber razgovor (ili forma na Kontaktu dok broj nije upisan).
+ */
+function carevna_viber_url(): string {
+	return carevna_contact_link( 'viber' );
+}
+
+// Preusmerenje na klik: pre svega ostalog (i pre strane „Uskoro“), bez keša, bez indeksiranja.
+add_action(
+	'init',
+	static function () {
+		// phpcs:ignore WordPress.Security.NonceVerification
+		$kind = isset( $_GET['carevna_go'] ) ? sanitize_key( wp_unslash( $_GET['carevna_go'] ) ) : '';
+		if ( '' === $kind ) {
+			return;
+		}
+		$target = carevna_contact_target( $kind );
+		if ( '' === $target ) {
+			return;
+		}
+		nocache_headers();
+		header( 'X-Robots-Tag: noindex, nofollow' );
+		header( 'Location: ' . $target, true, 302 );
+		exit;
+	},
+	0
+);
+
+add_filter(
+	'robots_txt',
+	static function ( $output ) {
+		$rule = "Disallow: /*carevna_go=\n";
+		return false !== strpos( $output, "Disallow: /wp-admin/\n" ) ? str_replace( "Disallow: /wp-admin/\n", "Disallow: /wp-admin/\n" . $rule, $output ) : $output . $rule;
+	}
+);
 
 /**
  * Fotke na početnoj: podešavanje => [naziv, rezervna fotka iz placeholder seta].

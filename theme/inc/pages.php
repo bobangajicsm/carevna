@@ -64,7 +64,26 @@ add_shortcode(
 	static function ( $atts ) {
 		$key    = sanitize_key( (string) ( $atts['polje'] ?? '' ) );
 		$fields = carevna_settings_fields();
-		return isset( $fields[ $key ] ) ? esc_html( carevna_opt( $key ) ) : '';
+		if ( ! isset( $fields[ $key ] ) ) {
+			return '';
+		}
+		$value = carevna_opt( $key );
+		// Mejl vidljiv ljudima, ali kodiran za robote koji skupljaju adrese; broj se ne ispisuje, samo link.
+		if ( 'email' === $key && is_email( $value ) ) {
+			return antispambot( $value );
+		}
+		if ( in_array( $key, array( 'phone', 'viber' ), true ) && ! carevna_is_placeholder( $value ) ) {
+			return '<a href="' . esc_url( carevna_contact_link( 'viber' ) ) . '">Viber</a>';
+		}
+		return esc_html( $value );
+	}
+);
+
+// [carevna_viber] — link „Viber“ bez broja u HTML-u.
+add_shortcode(
+	'carevna_viber',
+	static function () {
+		return '<a href="' . esc_url( carevna_contact_link( 'viber' ) ) . '">Viber</a>';
 	}
 );
 

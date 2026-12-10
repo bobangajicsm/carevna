@@ -184,7 +184,6 @@ add_action(
 		$schema = array();
 		if ( is_front_page() ) {
 			$same_as = array_values( array_filter( array( carevna_opt( 'instagram' ), carevna_opt( 'facebook' ), carevna_opt( 'tiktok' ) ) ) );
-			$email   = carevna_opt( 'email' );
 			$store   = array(
 				'@type'       => 'OnlineStore',
 				'@id'         => home_url( '/#store' ),
@@ -196,9 +195,6 @@ add_action(
 			);
 			if ( $same_as ) {
 				$store['sameAs'] = $same_as;
-			}
-			if ( is_email( $email ) ) {
-				$store['email'] = $email;
 			}
 			$schema[] = $store;
 			$schema[] = array(
