@@ -185,6 +185,8 @@ add_filter(
 		if ( is_page( 'oceni' ) ) {
 			$robots['noindex']  = true;
 			$robots['nofollow'] = true;
+		} elseif ( is_page( 'utisci-kupaca' ) && ! carevna_shop_rating()[1] ) {
+			$robots['noindex'] = true; // Prazna strana ne ide u Google dok ne stigne prva ocena.
 		}
 		return $robots;
 	}
@@ -419,7 +421,7 @@ add_shortcode(
 	static function () {
 		list( $avg, $count ) = carevna_shop_rating();
 		if ( ! $count ) {
-			return '<div class="rate-box"><p class="rate-box__title">Prve ocene stižu uskoro</p><p>Posle svake isporuke molimo kupce da ocene kupovinu. Ovde objavljujemo sve ocene, i dobre i loše.</p></div>';
+			return '<div class="rate-box"><p class="rate-box__title">Prve ocene stižu uskoro</p><p>Kupila si nešto kod nas? Kad paket stigne, poslaćemo ti mejl sa linkom za ocenu.</p></div>';
 		}
 		$out  = '<div class="shop-rating"><p class="shop-rating__avg">' . esc_html( number_format( $avg, 1, ',', '' ) ) . '</p><p class="shop-rating__stars" aria-hidden="true">' . esc_html( str_repeat( '★', (int) round( $avg ) ) ) . '</p><p class="shop-rating__count">od 5, na osnovu ' . esc_html( carevna_ocene_label( $count ) ) . ' kupaca</p></div>';
 		$out .= '<div class="shop-reviews">';
