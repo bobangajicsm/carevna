@@ -1,8 +1,11 @@
 <?php
 /**
- * Sinhronizacija sa dobavljačima, po uzoru na "Auto Mišel — sinhronizacija stanja i cena" (opremazaauto.rs):
- * svako veče u 21h povuče katalog dobavljača, upari proizvode, uskladi cenu, akciju i stanje i napravi nove.
- * Posao ide u delovima kroz Action Scheduler (stranica po stranica), da ne pukne na deljenom hostingu.
+ * Sinhronizacija sa dobavljačima, isto kao "Auto Mišel — sinhronizacija stanja i cena" na opremazaauto.rs:
+ * jedan WP-Cron događaj dnevno (21h) povuče ceo katalog u jednom prolazu, upari proizvode, uskladi cenu,
+ * akciju i stanje i napravi nove. Bez reda zadataka i bez crona na svakih par minuta.
+ *
+ * Fotke novih proizvoda idu posle kataloga, u istom prolazu, koliko stigne za 15 minuta; ostatak sutra
+ * ili dok je u adminu otvorena strana Sinhronizacija (tada strana sama gura posao, korak po korak).
  *
  * Zaštite: promena cene veća od 50% se ne upisuje nego ide na listu za proveru; proizvodi koji nestanu
  * gase se samo ako je katalog povučen do kraja i nije mnogo manji nego prošli put.
@@ -47,15 +50,14 @@ function carevna_sync_runs( string $key ): array {
 }
 
 /**
- * Pokreće sinhronizaciju.
+ * Pokreće sinhronizaciju (samo postavi stanje; posao rade koraci).
  *
  * @param string $key       Adapter.
  * @param int    $limit_new Najviše novih proizvoda (0 = bez ograničenja). Sa ograničenjem se ništa ne gasi.
  * @param string $trigger   Ko je pokrenuo (21h, ručno, probni uvoz).
  */
 function carevna_sync_start( string $key, int $limit_new = 0, string $trigger = 'ručno' ): bool {
-	$adapters = carevna_sync_adapters();
-	if ( ! isset( $adapters[ $key ] ) || ! function_exists( 'as_enqueue_async_action' ) ) {
+	if ( ! isset( carevna_sync_adapters()[ $key ] ) ) {
 		return false;
 	}
 	$state = carevna_sync_state( $key );
@@ -74,112 +76,128 @@ function carevna_sync_start( string $key, int $limit_new = 0, string $trigger = 
 			'pages'     => 0,
 			'seen'      => array(),
 			'retries'   => 0,
-			'stats'     => array_fill_keys( array( 'upareno', 'novo', 'cena', 'ugaseno', 'vraceno', 'preskoceno', 'greske' ), 0 ),
+			'stats'     => array_fill_keys( array( 'upareno', 'novo', 'cena', 'opis', 'ugaseno', 'vraceno', 'preskoceno', 'greske' ), 0 ),
 			'review'    => array(),
 		),
 		false
 	);
-	as_enqueue_async_action( 'carevna_sync_page', array( $key, 1 ), CAREVNA_SYNC_GROUP );
 	return true;
 }
 
-/*
- * Jedna stranica kataloga: povuci, upari, pa zakaži sledeću ili kraj.
+/**
+ * Jedan korak: jedna strana kataloga (povuci, upari), a posle poslednje kraj.
+ *
+ * @param string $key Adapter.
+ * @return bool Da li ima još posla.
  */
-add_action(
-	'carevna_sync_page',
-	static function ( $key, $page ) {
-		$adapters = carevna_sync_adapters();
-		$state    = carevna_sync_state( $key );
-		if ( empty( $state['running'] ) || ! isset( $adapters[ $key ] ) || (int) $state['page'] !== (int) $page ) {
-			return;
-		}
-		if ( function_exists( 'set_time_limit' ) ) {
-			set_time_limit( 300 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions
-		}
-		$adapter = $adapters[ $key ];
-		$result  = call_user_func( $adapter['fetch'], (int) $page );
+function carevna_sync_step( string $key ): bool {
+	global $wpdb;
+	$adapters = carevna_sync_adapters();
+	$state    = carevna_sync_state( $key );
+	if ( empty( $state['running'] ) || ! isset( $adapters[ $key ] ) ) {
+		return false;
+	}
+	$adapter = $adapters[ $key ];
+	$page    = (int) $state['page'];
+	$result  = call_user_func( $adapter['fetch'], $page );
 
-		if ( is_wp_error( $result ) ) {
-			// Server nije stigao do kataloga: pokušaj ponovo za 10 minuta, najviše 3 puta.
-			$state['retries'] = (int) $state['retries'] + 1;
-			$state['touched'] = time();
-			if ( $state['retries'] <= 3 ) {
-				update_option( 'carevna_sync_state_' . $key, $state, false );
-				as_schedule_single_action( time() + 10 * MINUTE_IN_SECONDS, 'carevna_sync_page', array( $key, (int) $page ), CAREVNA_SYNC_GROUP );
-				return;
-			}
-			$state['error'] = 'Katalog nije dostupan (strana ' . (int) $page . '): ' . $result->get_error_message();
-			update_option( 'carevna_sync_state_' . $key, $state, false );
-			carevna_sync_finish( $key, 'greška' );
-			return;
-		}
-
-		$state['retries'] = 0;
-		$state['pages']   = (int) $result['pages'];
-		$items            = (array) $result['items'];
-
-		// Postojeći proizvodi za ove stavke, jednim upitom.
-		global $wpdb;
-		$existing = array();
-		$ids      = array_map( 'intval', wp_list_pluck( $items, 'id' ) );
-		if ( $ids ) {
-			$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-			$rows         = $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value IN ($placeholders)", array_merge( array( $adapter['meta_key'] ), $ids ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			foreach ( $rows as $row ) {
-				if ( 'trash' !== get_post_status( (int) $row->post_id ) ) {
-					$existing[ (int) $row->meta_value ] = (int) $row->post_id;
-				}
-			}
-		}
-
-		foreach ( $items as $item ) {
-			try {
-				$outcome = call_user_func( $adapter['upsert'], $item, $existing[ (int) $item['id'] ] ?? 0, $state );
-			} catch ( Throwable $e ) {
-				$outcome = array( 'status' => 'greske', 'note' => $e->getMessage() );
-			}
-			if ( 'preskoceno' !== $outcome['status'] ) {
-				$state['seen'][] = (int) $item['id'];
-			}
-			foreach ( (array) ( $outcome['stats'] ?? array( $outcome['status'] ) ) as $stat ) {
-				$state['stats'][ $stat ] = (int) ( $state['stats'][ $stat ] ?? 0 ) + 1;
-			}
-			if ( ! empty( $outcome['note'] ) && count( $state['review'] ) < 200 ) {
-				$state['review'][] = array(
-					'id'   => (int) ( $outcome['product_id'] ?? 0 ),
-					'name' => (string) ( $item['name'] ?? '' ),
-					'note' => (string) $outcome['note'],
-				);
-			}
-		}
-
+	if ( is_wp_error( $result ) ) {
+		$state['retries'] = (int) $state['retries'] + 1;
 		$state['touched'] = time();
-		$state['page']    = (int) $page + 1;
-		update_option( 'carevna_sync_state_' . $key, $state, false );
-
-		if ( (int) $page < (int) $result['pages'] && $items ) {
-			as_enqueue_async_action( 'carevna_sync_page', array( $key, (int) $page + 1 ), CAREVNA_SYNC_GROUP );
-		} else {
-			carevna_sync_finish( $key, 'gotovo' );
+		if ( $state['retries'] <= 3 ) {
+			update_option( 'carevna_sync_state_' . $key, $state, false );
+			sleep( 5 );
+			return true;
 		}
-	},
-	10,
-	2
-);
+		$state['error'] = 'Katalog nije dostupan (strana ' . $page . '): ' . $result->get_error_message();
+		update_option( 'carevna_sync_state_' . $key, $state, false );
+		carevna_sync_finish( $key, 'greška' );
+		return false;
+	}
+
+	$state['retries'] = 0;
+	$state['pages']   = (int) $result['pages'];
+	$items            = (array) $result['items'];
+
+	// Postojeći proizvodi za ove stavke, jednim upitom.
+	$existing = array();
+	$ids      = array_map( 'intval', wp_list_pluck( $items, 'id' ) );
+	if ( $ids ) {
+		$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		$rows         = $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value IN ($placeholders)", array_merge( array( $adapter['meta_key'] ), $ids ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		foreach ( $rows as $row ) {
+			if ( 'trash' !== get_post_status( (int) $row->post_id ) ) {
+				$existing[ (int) $row->meta_value ] = (int) $row->post_id;
+			}
+		}
+	}
+
+	foreach ( $items as $item ) {
+		try {
+			$outcome = call_user_func( $adapter['upsert'], $item, $existing[ (int) $item['id'] ] ?? 0, $state );
+		} catch ( Throwable $e ) {
+			$outcome = array( 'status' => 'greske', 'note' => $e->getMessage() );
+		}
+		if ( 'preskoceno' !== $outcome['status'] ) {
+			$state['seen'][] = (int) $item['id'];
+		}
+		foreach ( (array) ( $outcome['stats'] ?? array( $outcome['status'] ) ) as $stat ) {
+			$state['stats'][ $stat ] = (int) ( $state['stats'][ $stat ] ?? 0 ) + 1;
+		}
+		if ( ! empty( $outcome['note'] ) && count( $state['review'] ) < 200 ) {
+			$state['review'][] = array(
+				'id'   => (int) ( $outcome['product_id'] ?? 0 ),
+				'name' => (string) ( $item['name'] ?? '' ),
+				'note' => (string) $outcome['note'],
+			);
+		}
+	}
+
+	$state['touched'] = time();
+	$state['page']    = $page + 1;
+	update_option( 'carevna_sync_state_' . $key, $state, false );
+
+	if ( $page < (int) $result['pages'] && $items ) {
+		return true;
+	}
+	carevna_sync_finish( $key, 'gotovo' );
+	return false;
+}
+
+/**
+ * Ceo prolaz u jednom zahtevu (noćno pokretanje), kao na opremazaauto: katalog, pa fotke koliko stigne.
+ *
+ * @param string $key       Adapter.
+ * @param string $trigger   Ko je pokrenuo.
+ */
+function carevna_sync_run_all( string $key, string $trigger = '21h' ) {
+	if ( function_exists( 'set_time_limit' ) ) {
+		set_time_limit( 0 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions
+	}
+	ignore_user_abort( true );
+	wp_raise_memory_limit( 'admin' );
+	if ( ! carevna_sync_start( $key, 0, $trigger ) ) {
+		return;
+	}
+	$guard = 0;
+	while ( carevna_sync_step( $key ) && $guard++ < 500 ) {
+		// Strana po strana do kraja kataloga.
+	}
+	carevna_sync_images_step( 15 * MINUTE_IN_SECONDS );
+}
 
 /**
  * Kraj: ugasi proizvode kojih više nema kod dobavljača i upiši pokretanje u istoriju.
  *
  * @param string $key    Adapter.
- * @param string $status gotovo | greška.
+ * @param string $status gotovo | greška | prekinuto.
  */
 function carevna_sync_finish( string $key, string $status ) {
 	global $wpdb;
 	$adapter = carevna_sync_adapters()[ $key ];
 	$state   = carevna_sync_state( $key );
 	$runs    = carevna_sync_runs( $key );
-	$seen    = array_flip( array_map( 'intval', (array) $state['seen'] ) );
+	$seen    = array_flip( array_map( 'intval', (array) ( $state['seen'] ?? array() ) ) );
 
 	$last_count = 0;
 	foreach ( $runs as $run ) {
@@ -203,7 +221,7 @@ function carevna_sync_finish( string $key, string $status ) {
 				if ( $product && 'instock' === $product->get_stock_status() ) {
 					$product->set_stock_status( 'outofstock' );
 					$product->save();
-					$state['stats']['ugaseno'] = (int) $state['stats']['ugaseno'] + 1;
+					$state['stats']['ugaseno'] = (int) ( $state['stats']['ugaseno'] ?? 0 ) + 1;
 				}
 			}
 		}
@@ -212,14 +230,14 @@ function carevna_sync_finish( string $key, string $status ) {
 	array_unshift(
 		$runs,
 		array(
-			'start'     => (int) $state['run'],
+			'start'     => (int) ( $state['run'] ?? time() ),
 			'end'       => time(),
-			'trigger'   => (string) $state['trigger'],
+			'trigger'   => (string) ( $state['trigger'] ?? '' ),
 			'status'    => $status,
-			'limit_new' => (int) $state['limit_new'],
+			'limit_new' => (int) ( $state['limit_new'] ?? 0 ),
 			'seen'      => count( $seen ),
-			'stats'     => (array) $state['stats'],
-			'review'    => (array) $state['review'],
+			'stats'     => (array) ( $state['stats'] ?? array() ),
+			'review'    => (array) ( $state['review'] ?? array() ),
 			'error'     => (string) ( $state['error'] ?? '' ),
 		)
 	);
@@ -227,113 +245,104 @@ function carevna_sync_finish( string $key, string $status ) {
 	delete_option( 'carevna_sync_state_' . $key );
 }
 
-/* ---------- Fotke: posebno, proizvod po proizvod ---------- */
+/* ---------- Fotke: lista proizvoda koji čekaju fotke ---------- */
 
 /**
- * Zakaži uvoz fotki za proizvod (adresa slika je u meta _carevna_izvor_slike).
+ * Proizvod čeka fotke (adrese su u meta _carevna_izvor_slike).
  *
  * @param int $product_id Proizvod.
  */
 function carevna_sync_queue_images( int $product_id ) {
-	if ( function_exists( 'as_enqueue_async_action' ) ) {
-		as_enqueue_async_action( 'carevna_sync_images', array( $product_id ), CAREVNA_SYNC_GROUP );
-	}
+	$queue   = (array) get_option( 'carevna_sync_images_queue', array() );
+	$queue[] = $product_id;
+	update_option( 'carevna_sync_images_queue', array_values( array_unique( array_map( 'intval', $queue ) ) ), false );
 }
-
-add_action(
-	'carevna_sync_images',
-	static function ( $product_id ) {
-		$product = wc_get_product( (int) $product_id );
-		$urls    = $product ? (array) $product->get_meta( '_carevna_izvor_slike' ) : array();
-		if ( ! $product || ! $urls || $product->get_meta( '_carevna_slike_uvezene' ) ) {
-			return;
-		}
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		wp_raise_memory_limit( 'image' );
-		if ( function_exists( 'set_time_limit' ) ) {
-			set_time_limit( 300 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions
-		}
-
-		$ids = array();
-		foreach ( $urls as $i => $url ) {
-			$tmp = download_url( $url, 60 );
-			if ( is_wp_error( $tmp ) ) {
-				continue;
-			}
-			$ext = pathinfo( (string) wp_parse_url( $url, PHP_URL_PATH ), PATHINFO_EXTENSION );
-			$ext = $ext ? strtolower( $ext ) : 'jpg';
-			// Najviše 1200 px: fotke dobavljača su i do 4000 px, a hosting ima 10 GB.
-			$editor = wp_get_image_editor( $tmp );
-			if ( ! is_wp_error( $editor ) ) {
-				$size = $editor->get_size();
-				if ( $size['width'] > 1200 || $size['height'] > 1200 ) {
-					$editor->resize( 1200, 1200, false );
-				}
-				$editor->set_quality( 82 );
-				$saved = $editor->save( $tmp . '-carevna.jpg', 'image/jpeg' );
-				if ( ! is_wp_error( $saved ) ) {
-					wp_delete_file( $tmp );
-					$tmp = $saved['path'];
-					$ext = 'jpg';
-				}
-			}
-			$file = array(
-				'name'     => sanitize_file_name( 'carevna-' . sanitize_title( $product->get_name() ) . '-' . ( $i + 1 ) . '.' . $ext ),
-				'tmp_name' => $tmp,
-			);
-			$id = media_handle_sideload( $file, $product->get_id(), $product->get_name() );
-			if ( is_wp_error( $id ) ) {
-				wp_delete_file( $tmp );
-				continue;
-			}
-			update_post_meta( $id, '_wp_attachment_image_alt', $product->get_name() );
-			$ids[] = (int) $id;
-		}
-		if ( ! $ids ) {
-			// Nijedna fotka nije stigla: probaj još jednom za sat vremena.
-			if ( ! $product->get_meta( '_carevna_slike_pokusaj' ) ) {
-				$product->update_meta_data( '_carevna_slike_pokusaj', 1 );
-				$product->save();
-				as_schedule_single_action( time() + HOUR_IN_SECONDS, 'carevna_sync_images', array( $product->get_id() ), CAREVNA_SYNC_GROUP );
-			}
-			return;
-		}
-		$product->set_image_id( array_shift( $ids ) );
-		$product->set_gallery_image_ids( $ids );
-		$product->update_meta_data( '_carevna_slike_uvezene', time() );
-		$product->save();
-	}
-);
 
 /**
- * Pogura red: zaglavljene akcije (starije od 5 minuta) označi kao neuspele i oslobodi,
- * pa odmah obradi koliko stigne. Za kad WP-Cron ne radi (sajt bez posetilaca).
+ * Uvozi fotke za proizvode iz liste, dok ne istekne vreme.
+ *
+ * @param int $budget Sekundi.
+ * @return int Koliko proizvoda još čeka.
  */
-function carevna_sync_kick(): bool {
-	if ( ! class_exists( 'ActionScheduler_QueueRunner' ) || ! class_exists( 'ActionScheduler_QueueCleaner' ) ) {
-		return false;
+function carevna_sync_images_step( int $budget ): int {
+	$until = time() + $budget;
+	$queue = (array) get_option( 'carevna_sync_images_queue', array() );
+	while ( $queue && time() < $until ) {
+		$product_id = (int) array_shift( $queue );
+		update_option( 'carevna_sync_images_queue', $queue, false ); // Prvo skini sa liste, da jedna loša fotka ne zaglavi sve.
+		carevna_sync_import_images( $product_id );
+		$queue = (array) get_option( 'carevna_sync_images_queue', array() );
 	}
-	$cleaner = new ActionScheduler_QueueCleaner( ActionScheduler::store() );
-	$cleaner->mark_failures( 5 * MINUTE_IN_SECONDS );
-	$cleaner->reset_timeouts( 5 * MINUTE_IN_SECONDS );
-	$pending = as_get_scheduled_actions(
-		array(
-			'group'    => CAREVNA_SYNC_GROUP,
-			'status'   => ActionScheduler_Store::STATUS_PENDING,
-			'per_page' => 1,
-		),
-		'ids'
-	);
-	if ( ! $pending ) {
-		return false;
-	}
-	ActionScheduler_QueueRunner::instance()->run( 'Carevna ručno' );
-	return true;
+	return count( $queue );
 }
 
-/* ---------- Svako veče u 21h ---------- */
+/**
+ * Fotke jednog proizvoda: preuzmi, smanji na 1200 px, prva je glavna, ostale galerija.
+ *
+ * @param int $product_id Proizvod.
+ */
+function carevna_sync_import_images( int $product_id ) {
+	$product = wc_get_product( $product_id );
+	$urls    = $product ? (array) $product->get_meta( '_carevna_izvor_slike' ) : array();
+	if ( ! $product || ! $urls || $product->get_meta( '_carevna_slike_uvezene' ) ) {
+		return;
+	}
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	require_once ABSPATH . 'wp-admin/includes/media.php';
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	wp_raise_memory_limit( 'image' );
+
+	$ids = array();
+	foreach ( $urls as $i => $url ) {
+		$tmp = download_url( $url, 60 );
+		if ( is_wp_error( $tmp ) ) {
+			continue;
+		}
+		$ext = pathinfo( (string) wp_parse_url( $url, PHP_URL_PATH ), PATHINFO_EXTENSION );
+		$ext = $ext ? strtolower( $ext ) : 'jpg';
+		// Najviše 1200 px: fotke dobavljača su i do 4000 px, a hosting ima 10 GB.
+		$editor = wp_get_image_editor( $tmp );
+		if ( ! is_wp_error( $editor ) ) {
+			$size = $editor->get_size();
+			if ( $size['width'] > 1200 || $size['height'] > 1200 ) {
+				$editor->resize( 1200, 1200, false );
+			}
+			$editor->set_quality( 82 );
+			$saved = $editor->save( $tmp . '-carevna.jpg', 'image/jpeg' );
+			if ( ! is_wp_error( $saved ) ) {
+				wp_delete_file( $tmp );
+				$tmp = $saved['path'];
+				$ext = 'jpg';
+			}
+		}
+		$file = array(
+			'name'     => sanitize_file_name( 'carevna-' . sanitize_title( $product->get_name() ) . '-' . ( $i + 1 ) . '.' . $ext ),
+			'tmp_name' => $tmp,
+		);
+		$id = media_handle_sideload( $file, $product->get_id(), $product->get_name() );
+		if ( is_wp_error( $id ) ) {
+			wp_delete_file( $tmp );
+			continue;
+		}
+		update_post_meta( $id, '_wp_attachment_image_alt', $product->get_name() );
+		$ids[] = (int) $id;
+	}
+	if ( ! $ids ) {
+		// Nijedna fotka nije stigla: probaj još jednom, sledeći put.
+		if ( ! $product->get_meta( '_carevna_slike_pokusaj' ) ) {
+			$product->update_meta_data( '_carevna_slike_pokusaj', 1 );
+			$product->save();
+			carevna_sync_queue_images( $product->get_id() );
+		}
+		return;
+	}
+	$product->set_image_id( array_shift( $ids ) );
+	$product->set_gallery_image_ids( $ids );
+	$product->update_meta_data( '_carevna_slike_uvezene', time() );
+	$product->save();
+}
+
+/* ---------- Svako veče u 21h: jedan WP-Cron događaj ---------- */
 
 /**
  * Uključi ili isključi noćnu sinhronizaciju.
@@ -356,9 +365,39 @@ add_action(
 	static function () {
 		foreach ( array_keys( carevna_sync_adapters() ) as $key ) {
 			if ( 'yes' === get_option( 'carevna_sync_auto_' . $key ) ) {
-				carevna_sync_start( $key, 0, '21h' );
+				carevna_sync_run_all( $key, '21h' );
 			}
 		}
+	}
+);
+
+/*
+ * Prelaz sa reda zadataka (Action Scheduler) na jedan prolaz: obriši stare zadatke,
+ * a proizvode koji su čekali fotke stavi na listu.
+ */
+add_action(
+	'admin_init',
+	static function () {
+		if ( (int) get_option( 'carevna_sync_v' ) >= 2 || ! current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+		if ( class_exists( 'ActionScheduler_QueueCleaner' ) ) {
+			// Oslobodi zaglavljen zadatak iz probnog uvoza, da ne koči ni WooCommerce-ove zadatke.
+			$cleaner = new ActionScheduler_QueueCleaner( ActionScheduler::store() );
+			$cleaner->mark_failures( 5 * MINUTE_IN_SECONDS );
+			$cleaner->reset_timeouts( 5 * MINUTE_IN_SECONDS );
+		}
+		if ( function_exists( 'as_unschedule_all_actions' ) ) {
+			as_unschedule_all_actions( 'carevna_sync_page', array(), CAREVNA_SYNC_GROUP );
+			as_unschedule_all_actions( 'carevna_sync_images', array(), CAREVNA_SYNC_GROUP );
+			as_unschedule_all_actions( '', array(), CAREVNA_SYNC_GROUP );
+		}
+		global $wpdb;
+		$waiting = $wpdb->get_col( "SELECT p.post_id FROM {$wpdb->postmeta} p LEFT JOIN {$wpdb->postmeta} d ON d.post_id = p.post_id AND d.meta_key = '_carevna_slike_uvezene' WHERE p.meta_key = '_carevna_izvor_slike' AND d.meta_id IS NULL" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		foreach ( $waiting as $product_id ) {
+			carevna_sync_queue_images( (int) $product_id );
+		}
+		update_option( 'carevna_sync_v', 2 );
 	}
 );
 
@@ -370,6 +409,36 @@ add_action(
 		add_submenu_page( 'woocommerce', 'Sinhronizacija sa dobavljačima', 'Sinhronizacija', 'manage_woocommerce', 'carevna-sync', 'carevna_sync_admin_page' );
 	},
 	60
+);
+
+// Korak preko browsera: dok je strana otvorena, gura posao po ~20 sekundi.
+add_action(
+	'wp_ajax_carevna_sync_step',
+	static function () {
+		check_ajax_referer( 'carevna_sync_step' );
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_send_json_error();
+		}
+		if ( function_exists( 'set_time_limit' ) ) {
+			set_time_limit( 120 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions
+		}
+		$key   = isset( $_POST['key'] ) ? sanitize_key( wp_unslash( $_POST['key'] ) ) : 'linea';
+		$until = time() + 20;
+		while ( time() < $until && carevna_sync_step( $key ) ) {
+			// Strana po strana.
+		}
+		$images = carevna_sync_images_step( max( 0, $until - time() ) );
+		$state  = carevna_sync_state( $key );
+		wp_send_json_success(
+			array(
+				'running' => ! empty( $state['running'] ),
+				'page'    => (int) ( $state['page'] ?? 0 ),
+				'pages'   => (int) ( $state['pages'] ?? 0 ),
+				'novo'    => (int) ( $state['stats']['novo'] ?? 0 ),
+				'images'  => $images,
+			)
+		);
+	}
 );
 
 add_action(
@@ -384,18 +453,12 @@ add_action(
 		$msg = '';
 		switch ( $do ) {
 			case 'probni':
-				$msg = carevna_sync_start( $key, 20, 'probni uvoz' ) ? 'Probni uvoz je krenuo (do 20 novih proizvoda).' : 'Sinhronizacija već radi.';
+				$msg = carevna_sync_start( $key, 20, 'probni uvoz' ) ? 'Probni uvoz je krenuo (do 20 novih proizvoda). Ostavi stranu otvorenu dok ne završi.' : 'Sinhronizacija već radi.';
 				break;
 			case 'pokreni':
-				$msg = carevna_sync_start( $key, 0, 'ručno' ) ? 'Sinhronizacija je krenula. Osveži stranu za par minuta.' : 'Sinhronizacija već radi.';
-				break;
-			case 'nastavi':
-				$msg = carevna_sync_kick() ? 'Red je obrađen koliko je stiglo za pola minuta. Osveži stranu, a ako i dalje radi, klikni ponovo.' : 'Nema ničega u redu.';
+				$msg = carevna_sync_start( $key, 0, 'ručno' ) ? 'Sinhronizacija je krenula. Ostavi stranu otvorenu dok ne završi.' : 'Sinhronizacija već radi.';
 				break;
 			case 'prekini':
-				if ( function_exists( 'as_unschedule_all_actions' ) ) {
-					as_unschedule_all_actions( 'carevna_sync_page', null, CAREVNA_SYNC_GROUP );
-				}
 				$state = carevna_sync_state( $key );
 				if ( $state ) {
 					$state['error'] = 'Prekinuto ručno.';
@@ -407,7 +470,11 @@ add_action(
 			case 'auto':
 				$on = ! empty( $_POST['auto'] );
 				update_option( 'carevna_sync_auto_' . $key, $on ? 'yes' : 'no' );
-				carevna_sync_schedule( 'yes' === get_option( 'carevna_sync_auto_linea' ) );
+				$any = false;
+				foreach ( array_keys( carevna_sync_adapters() ) as $adapter ) {
+					$any = $any || 'yes' === get_option( 'carevna_sync_auto_' . $adapter );
+				}
+				carevna_sync_schedule( $any );
 				$msg = $on ? 'Sinhronizacija svako veče u 21h je uključena.' : 'Noćna sinhronizacija je isključena.';
 				break;
 		}
@@ -425,9 +492,9 @@ function carevna_sync_admin_page() {
 		'upareno'    => 'Upareno',
 		'novo'       => 'Novo',
 		'cena'       => 'Promenjena cena',
+		'opis'       => 'Novi opis',
 		'ugaseno'    => 'Ugašeno',
 		'vraceno'    => 'Vraćeno',
-		'opis'       => 'Novi opis',
 		'preskoceno' => 'Preskočeno',
 		'greske'     => 'Greške',
 	);
@@ -450,7 +517,10 @@ function carevna_sync_admin_page() {
 		delete_transient( 'carevna_sync_msg' );
 		echo '<div class="notice notice-success"><p>' . esc_html( $msg ) . '</p></div>';
 	}
-	echo '<p>Svako veče u 21h povuče katalog dobavljača: upari proizvode, uskladi cenu, akciju i stanje i napravi nove sa svim fotkama. Naziv i opis se posle prvog uvoza ne menjaju, pa Tijana može da ih prepravi. Proizvod koji nestane kod dobavljača prelazi u "nema na stanju", ne briše se.</p>';
+	echo '<p>Jednom dnevno, u 21h, povuče katalog dobavljača u jednom prolazu: upari proizvode, uskladi cenu, akciju i stanje i napravi nove sa svim fotkama, isto kao na opremazaauto. Naziv i opis se posle prvog uvoza ne menjaju ako ih Tijana prepravi. Proizvod koji nestane kod dobavljača prelazi u "nema na stanju", ne briše se.</p>';
+
+	$images = count( (array) get_option( 'carevna_sync_images_queue', array() ) );
+	$busy   = false;
 
 	foreach ( carevna_sync_adapters() as $key => $adapter ) {
 		$state = carevna_sync_state( $key );
@@ -460,8 +530,8 @@ function carevna_sync_admin_page() {
 
 		echo '<h2>' . esc_html( $adapter['label'] ) . '</h2>';
 		if ( ! empty( $state['running'] ) ) {
-			echo '<div class="notice notice-info inline"><p><strong>Radi:</strong> strana ' . (int) $state['page'] . ( $state['pages'] ? ' od ' . (int) $state['pages'] : '' ) . ' · novo ' . (int) $state['stats']['novo'] . ' · upareno ' . (int) $state['stats']['upareno'] . ' · poslednji korak ' . esc_html( human_time_diff( (int) $state['touched'] ) ) . ' ranije</p></div>';
-			$button( $key, 'nastavi', 'Nastavi sada', 'button button-primary' );
+			$busy = true;
+			echo '<div class="notice notice-info inline"><p id="carevna-sync-progress"><strong>Radi:</strong> strana ' . (int) $state['page'] . ( $state['pages'] ? ' od ' . (int) $state['pages'] : '' ) . ' · novo ' . (int) $state['stats']['novo'] . ' · upareno ' . (int) $state['stats']['upareno'] . '. Ostavi stranu otvorenu dok ne završi.</p></div>';
 			$button( $key, 'prekini', 'Prekini' );
 		} else {
 			$button( $key, 'probni', 'Probni uvoz (20 novih)', 'button button-primary' );
@@ -470,7 +540,7 @@ function carevna_sync_admin_page() {
 		$button(
 			$key,
 			'auto',
-			$auto ? 'Sačuvaj' : 'Sačuvaj',
+			'Sačuvaj',
 			'button',
 			'<label style="margin-right:8px"><input type="checkbox" name="auto" value="1"' . checked( $auto, true, false ) . '> Svako veče u 21h</label>'
 		);
@@ -478,33 +548,69 @@ function carevna_sync_admin_page() {
 			echo '<p class="description">Sledeće pokretanje: ' . esc_html( wp_date( 'j.n.Y. H:i', $next ) ) . '</p>';
 		}
 
-		if ( ! $runs ) {
-			echo '<p>Još nije pokretana.</p>';
-			continue;
-		}
-		echo '<table class="widefat striped" style="max-width:1100px;margin-top:12px"><thead><tr><th>Početak</th><th>Trajanje</th><th>Ko</th><th>Status</th><th>U katalogu</th>';
-		foreach ( $labels as $label ) {
-			echo '<th>' . esc_html( $label ) . '</th>';
-		}
-		echo '</tr></thead><tbody>';
-		foreach ( $runs as $run ) {
-			echo '<tr><td>' . esc_html( wp_date( 'j.n. H:i', (int) $run['start'] ) ) . '</td><td>' . esc_html( human_time_diff( (int) $run['start'], (int) $run['end'] ) ) . '</td><td>' . esc_html( $run['trigger'] ) . '</td><td>' . esc_html( $run['status'] ) . ( $run['error'] ? '<br><small>' . esc_html( $run['error'] ) . '</small>' : '' ) . '</td><td>' . (int) $run['seen'] . '</td>';
-			foreach ( array_keys( $labels ) as $stat ) {
-				echo '<td>' . (int) ( $run['stats'][ $stat ] ?? 0 ) . '</td>';
+		if ( $runs ) {
+			echo '<table class="widefat striped" style="max-width:1100px;margin-top:12px"><thead><tr><th>Početak</th><th>Trajanje</th><th>Ko</th><th>Status</th><th>U katalogu</th>';
+			foreach ( $labels as $label ) {
+				echo '<th>' . esc_html( $label ) . '</th>';
 			}
-			echo '</tr>';
-		}
-		echo '</tbody></table>';
+			echo '</tr></thead><tbody>';
+			foreach ( $runs as $run ) {
+				echo '<tr><td>' . esc_html( wp_date( 'j.n. H:i', (int) $run['start'] ) ) . '</td><td>' . esc_html( human_time_diff( (int) $run['start'], (int) $run['end'] ) ) . '</td><td>' . esc_html( $run['trigger'] ) . '</td><td>' . esc_html( $run['status'] ) . ( $run['error'] ? '<br><small>' . esc_html( $run['error'] ) . '</small>' : '' ) . '</td><td>' . (int) $run['seen'] . '</td>';
+				foreach ( array_keys( $labels ) as $stat ) {
+					echo '<td>' . (int) ( $run['stats'][ $stat ] ?? 0 ) . '</td>';
+				}
+				echo '</tr>';
+			}
+			echo '</tbody></table>';
 
-		$review = (array) ( $runs[0]['review'] ?? array() );
-		if ( $review ) {
-			echo '<h3>Za proveru (poslednje pokretanje)</h3><ul style="list-style:disc;padding-left:20px">';
-			foreach ( array_slice( $review, 0, 50 ) as $row ) {
-				$link = $row['id'] ? get_edit_post_link( $row['id'] ) : '';
-				echo '<li>' . ( $link ? '<a href="' . esc_url( $link ) . '">' . esc_html( $row['name'] ) . '</a>' : esc_html( $row['name'] ) ) . ': ' . esc_html( $row['note'] ) . '</li>';
+			$review = (array) ( $runs[0]['review'] ?? array() );
+			if ( $review ) {
+				echo '<h3>Za proveru (poslednje pokretanje)</h3><ul style="list-style:disc;padding-left:20px">';
+				foreach ( array_slice( $review, 0, 50 ) as $row ) {
+					$link = $row['id'] ? get_edit_post_link( $row['id'] ) : '';
+					echo '<li>' . ( $link ? '<a href="' . esc_url( $link ) . '">' . esc_html( $row['name'] ) . '</a>' : esc_html( $row['name'] ) ) . ': ' . esc_html( $row['note'] ) . '</li>';
+				}
+				echo '</ul>';
 			}
-			echo '</ul>';
+		} else {
+			echo '<p>Još nije pokretana.</p>';
 		}
+	}
+
+	if ( $images ) {
+		$busy = true;
+		echo '<p id="carevna-sync-images"><strong>Fotke čeka još ' . (int) $images . ' ' . esc_html( carevna_plural( $images, 'proizvod', 'proizvoda', 'proizvoda' ) ) . '.</strong> Uvoze se dok je ova strana otvorena, a ostatak u sledećoj noćnoj sinhronizaciji.</p>';
+	}
+
+	if ( $busy ) {
+		// Dok je strana otvorena, posao ide korak po korak (kao "povuci preko browsera" na opremazaauto).
+		$nonce = wp_create_nonce( 'carevna_sync_step' );
+		?>
+		<script>
+		( function () {
+			var stop = false;
+			function step() {
+				if ( stop ) { return; }
+				var body = new FormData();
+				body.append( 'action', 'carevna_sync_step' );
+				body.append( '_ajax_nonce', <?php echo wp_json_encode( $nonce ); ?> );
+				body.append( 'key', 'linea' );
+				fetch( ajaxurl, { method: 'POST', credentials: 'same-origin', body: body } )
+					.then( function ( r ) { return r.json(); } )
+					.then( function ( res ) {
+						if ( ! res || ! res.success ) { setTimeout( step, 10000 ); return; }
+						var d = res.data, p = document.getElementById( 'carevna-sync-progress' ), im = document.getElementById( 'carevna-sync-images' );
+						if ( p && d.running ) { p.innerHTML = '<strong>Radi:</strong> strana ' + d.page + ( d.pages ? ' od ' + d.pages : '' ) + ' · novo ' + d.novo + '. Ostavi stranu otvorenu dok ne završi.'; }
+						if ( im ) { im.innerHTML = '<strong>Fotke čeka još ' + d.images + '.</strong> Uvoze se dok je ova strana otvorena.'; }
+						if ( d.running || d.images > 0 ) { setTimeout( step, 500 ); } else { location.reload(); }
+					} )
+					.catch( function () { setTimeout( step, 10000 ); } );
+			}
+			window.addEventListener( 'beforeunload', function () { stop = true; } );
+			step();
+		} )();
+		</script>
+		<?php
 	}
 	echo '</div>';
 }
