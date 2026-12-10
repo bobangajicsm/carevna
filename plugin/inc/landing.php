@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CAREVNA_LANDING_V = 6;
+const CAREVNA_LANDING_V = 7;
 
 /**
  * Podešavanja landing strana: slug kategorije => sadržaj.
@@ -539,7 +539,9 @@ function carevna_landing_products( WP_Term $term ): array {
 		}
 		$f = $fact( $id );
 		if ( $free( $id, $f ) && ( ! $best_rule || $best_rule( $f ) ) ) {
-			if ( empty( $config['image'] ) && count( $out['hero'] ) < 3 ) {
+			// U heru ne prikazujemo sam lančić bez priveska: na velikoj slici izgleda prazno.
+			$plain = in_array( 'lancici-bez-priveska', $f['tags'], true ) && ! $men;
+			if ( empty( $config['image'] ) && count( $out['hero'] ) < 3 && ! $plain ) {
 				$take( $id, $f, $out['hero'] );
 			} else {
 				$take( $id, $f, $out['best'] );
