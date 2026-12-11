@@ -33,15 +33,22 @@ function carevna_linea_fetch_page( int $page ) {
 		array(
 			'timeout'    => 45,
 			'user-agent' => 'Carevna/1.0 (+https://carevna.rs)',
+			'headers'    => array( 'Accept' => 'application/json' ),
 		)
 	);
 	if ( is_wp_error( $response ) ) {
 		return $response;
 	}
 	$code = (int) wp_remote_retrieve_response_code( $response );
-	$data = json_decode( wp_remote_retrieve_body( $response ), true );
+	$body = (string) wp_remote_retrieve_body( $response );
+	// Neki serveri dodaju BOM ili prazne redove ispred JSON-a.
+	$json = ltrim( $body, "\xEF\xBB\xBF \t\r\n" );
+	$data = json_decode( $json, true, 512, JSON_INVALID_UTF8_SUBSTITUTE ); // pokvaren znak u jednom opisu ne ruši celu stranu
 	if ( 200 !== $code || ! is_array( $data ) ) {
-		return new WP_Error( 'carevna_linea', 'Odgovor ' . $code );
+		// Šta je stiglo umesto kataloga (npr. zaštita od botova), da se vidi u istoriji sinhronizacije.
+		$type    = (string) wp_remote_retrieve_header( $response, 'content-type' );
+		$snippet = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( mb_substr( $body, 0, 2000 ) ) ) );
+		return new WP_Error( 'carevna_linea', 'Odgovor ' . $code . ( $type ? ', ' . $type : '' ) . ', ' . strlen( $body ) . ' B' . ( '' !== $snippet ? ': ' . mb_substr( $snippet, 0, 140 ) : '' ) );
 	}
 	return array(
 		'items' => $data,
