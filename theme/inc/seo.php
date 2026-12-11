@@ -37,7 +37,7 @@ function carevna_seo_trim( string $text, int $max = 155 ): string {
  */
 function carevna_seo_is_filtered(): bool {
 	foreach ( array_keys( $_GET ) as $key ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( in_array( $key, array( 'orderby', 'min_price', 'max_price', 'price_range', 'prijava', 'poslato' ), true ) || 0 === strpos( (string) $key, 'filter_' ) || 0 === strpos( (string) $key, 'query_type_' ) ) {
+		if ( in_array( $key, array( 'orderby', 'min_price', 'max_price', 'price_range', 'prijava', 'poslato', 'tip', 'za', 'akcija' ), true ) || 0 === strpos( (string) $key, 'filter_' ) || 0 === strpos( (string) $key, 'query_type_' ) ) {
 			return true;
 		}
 	}

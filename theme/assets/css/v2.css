@@ -788,3 +788,22 @@
 	.shop--landing .shop-bar__title { padding-top: 36px; }
 	.shop--landing .shop-bar__h1 { font-size: 26px; }
 }
+
+/* Slike proizvoda se ne seku: cela fotka, centrirana u okviru (top/right/bottom/left 0 + margin auto, contain). */
+.pdp-gallery__item img,
+.pdp-gallery__thumb img,
+.product-card__slide img,
+.product-card__img img,
+.lp-hero__tile img,
+.style-with__img img,
+.rate-block__img img,
+.sticky-cart__img img {
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	margin: auto;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}

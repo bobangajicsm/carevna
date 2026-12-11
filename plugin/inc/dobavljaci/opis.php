@@ -10,7 +10,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Povećaj kad se promene šabloni: sinhronizacija tada prepiše automatske opise (ne i ručne).
-const CAREVNA_OPIS_V = 2;
+const CAREVNA_OPIS_V = 3;
 
 /**
  * Činjenice iz Linea opisa: "Materijal: Srebro 925 / Dužina: 40+5cm" → ['materijal' => 'Srebro 925', 'duzina' => '40+5cm'].
@@ -135,6 +135,79 @@ function carevna_opis_pick( array $options, int $seed, int $salt = 0 ): string {
 }
 
 /**
+ * Brend komada iz Lineinih kategorija ("LAURA P minđuše" → laura-p). Sopstvenu LINEA kolekciju ne vraćamo:
+ * Linea kao dobavljač se ne ističe na sajtu.
+ *
+ * @param array $item Proizvod iz Store API-ja.
+ */
+function carevna_opis_brand( array $item ): string {
+	$brands = array(
+		'SPERANZA' => 'speranza',
+		'LAURA P'  => 'laura-p',
+		'GUESS'    => 'guess',
+		'LOTUS'    => 'lotus',
+		'FESTINA'  => 'festina',
+	);
+	foreach ( (array) ( $item['categories'] ?? array() ) as $cat ) {
+		$name = mb_strtoupper( html_entity_decode( (string) ( $cat['name'] ?? '' ), ENT_QUOTES, 'UTF-8' ) );
+		foreach ( $brands as $prefix => $slug ) {
+			if ( 0 === strpos( $name, $prefix ) ) {
+				return $slug;
+			}
+		}
+	}
+	return '';
+}
+
+/**
+ * Rečenice o brendu, poreklu i laboratorijskim ispitivanjima, samo kad to piše kod Linee.
+ *
+ * @param string $brand Brend iz carevna_opis_brand().
+ * @param string $raw   Ceo Linea tekst (opis + kratak opis), bez HTML-a.
+ * @return array ['origin' => rečenica, 'lab' => rečenica, 'short' => za kratak opis, 'li' => red u listi]
+ */
+function carevna_opis_brand_lines( string $brand, string $raw ): array {
+	$low = mb_strtolower( $raw );
+	$out = array( 'origin' => '', 'lab' => '', 'short' => '', 'li' => '' );
+	switch ( $brand ) {
+		case 'speranza':
+			$out['origin'] = 'Iz kolekcije Speranza, koja se ručno izrađuje u Italiji, kod italijanskih majstora u gradiću San Zenone degli Ezzelini (Veneto), od prvog dela do gotovog komada.';
+			$out['short']  = 'Ručna izrada u Italiji.';
+			$out['li']     = 'Speranza, ručna izrada u Italiji';
+			break;
+		case 'laura-p':
+			$out['origin'] = 'Laura P je italijanski brend nakita iz Napulja, pa je ovaj komad dizajniran u Italiji, u duhu tamošnje zlatarske tradicije.';
+			$out['short']  = 'Dizajn iz Italije.';
+			$out['li']     = 'Laura P, Italija';
+			break;
+		case 'guess':
+			$out['origin'] = 'Originalni GUESS nakit.';
+			$out['li']     = 'GUESS';
+			break;
+		case 'lotus':
+			$out['origin'] = 'Originalni Lotus nakit.';
+			$out['li']     = 'Lotus';
+			break;
+		case 'festina':
+			$out['origin'] = 'Originalni Festina nakit.';
+			$out['li']     = 'Festina';
+			break;
+	}
+	if ( false !== strpos( $low, 'laborator' ) ) {
+		if ( 'speranza' === $brand ) {
+			$out['lab'] = 'Bezbednost za nošenje potvrđena je ispitivanjima u evropskim i domaćim laboratorijama.';
+		} elseif ( 'laura-p' === $brand ) {
+			$out['lab'] = 'Nakit je hipoalergen i sertifikovan u domaćim i međunarodnim laboratorijama, u skladu sa standardima Evropske unije.';
+		} elseif ( false !== strpos( $low, 'zdravstveni sertifikat' ) ) {
+			$out['lab'] = 'Kolekcija je prošla analize u svetski priznatoj stranoj laboratoriji i u domaćoj laboratoriji i ima zdravstveni sertifikat, pa je bezbedna za kožu.';
+		} else {
+			$out['lab'] = 'Nakit je prošao ispitivanja u domaćim i stranim laboratorijama.';
+		}
+	}
+	return $out;
+}
+
+/**
  * Naš opis i kratak opis.
  *
  * @param array $item Proizvod iz Store API-ja.
@@ -145,6 +218,8 @@ function carevna_opis_build( array $item, array $map ): array {
 	$seed  = (int) ( $item['id'] ?? 0 );
 	$specs = carevna_opis_specs( (string) ( $item['description'] ?? '' ) );
 	$short = (string) ( $item['short_description'] ?? '' );
+	$full  = wp_strip_all_tags( (string) ( $item['description'] ?? '' ) . ' ' . $short );
+	$brand = carevna_opis_brand_lines( carevna_opis_brand( $item ), $full );
 	if ( false !== stripos( $short, 'STAINLESS STEEL' ) ) {
 		$short = ''; // Opšti Linea tekst o kolekciji, ne govori ništa o ovom komadu.
 	}
@@ -277,6 +352,9 @@ function carevna_opis_build( array $item, array $map ): array {
 		'swarovski-kristal' => 'Swarovski kristal',
 	);
 	$mats = array_values( array_intersect_key( $mat_names, array_flip( $map['materials'] ) ) );
+	if ( $brand['li'] ) {
+		$list[] = '<li><strong>Brend:</strong> ' . esc_html( $brand['li'] ) . '</li>';
+	}
 	if ( $mats ) {
 		$list[] = '<li><strong>Materijal:</strong> ' . esc_html( implode( ', ', $mats ) ) . '</li>';
 	}
@@ -299,13 +377,15 @@ function carevna_opis_build( array $item, array $map ): array {
 		3
 	);
 
+	$extra = trim( $brand['origin'] . ' ' . $brand['lab'] );
 	$html  = '<p>' . esc_html( $intro ) . ( $material ? ' ' . esc_html( implode( ' ', $material ) ) : '' ) . '</p>';
+	$html .= '' !== $extra ? '<p>' . esc_html( $extra ) . '</p>' : '';
 	$html .= $list ? '<ul>' . implode( '', $list ) . '</ul>' : '';
 	$html .= '<p>' . esc_html( $closing ) . '</p>';
 
 	return array(
 		'description' => $html,
-		'short'       => '<p>' . esc_html( $intro ) . '</p>',
+		'short'       => '<p>' . esc_html( trim( $intro . ' ' . $brand['short'] ) ) . '</p>',
 	);
 }
 

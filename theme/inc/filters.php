@@ -146,6 +146,9 @@ function carevna_active_filter_count(): int {
 	if ( '' !== carevna_filter_za() ) {
 		++$count;
 	}
+	if ( '' !== carevna_filter_tip() ) {
+		++$count;
+	}
 	return $count;
 }
 
@@ -175,12 +178,13 @@ function carevna_quick_chips(): array {
 
 	$mat       = isset( $_GET['filter_materijal'] ) ? (string) wp_unslash( $_GET['filter_materijal'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 	$sale      = ! empty( $_GET['akcija'] ); // phpcs:ignore WordPress.Security.NonceVerification
-	$all_label = is_product_category() ? 'Sve ' . mb_strtolower( get_queried_object()->name ) : 'Sve';
+	$tip       = carevna_filter_tip();
+	$all_label = is_product_category() ? ( function_exists( 'carevna_nav_all_label' ) ? carevna_nav_all_label( get_queried_object() ) : 'Sve ' . mb_strtolower( get_queried_object()->name ) ) : 'Sve';
 	$chips     = array(
 		array(
 			'label'  => $all_label,
 			'url'    => add_query_arg( $keep, $base ),
-			'active' => ! $has_attr && '' === $max && '' === $min && ! $sale && '' === carevna_filter_za(),
+			'active' => ! $has_attr && '' === $max && '' === $min && ! $sale && '' === carevna_filter_za() && '' === $tip,
 		),
 	);
 	// Srodne strane (npr. Viseće, Alke, Srebrne minđuše) kao pravi linkovi, ne filteri: interno linkovanje za SEO.
@@ -203,12 +207,20 @@ function carevna_quick_chips(): array {
 			$chips[]    = array(
 				'label'  => $child->name,
 				'url'    => $is_current ? add_query_arg( $keep, $base ) : get_term_link( $child ),
-				'active' => $is_current && ! $has_attr && '' === $max && '' === $min && ! $sale && '' === carevna_filter_za(),
+				'active' => $is_current && ! $has_attr && '' === $max && '' === $min && ! $sale && '' === carevna_filter_za() && '' === $tip,
 			);
 			if ( $is_root && isset( carevna_nav_material_pages()[ $child->slug ] ) ) {
 				$replaced[] = carevna_nav_material_pages()[ $child->slug ];
 			}
 		}
+	}
+	// Vrsta nakita (Minđuše, Narukvice, Ogrlice...) u kategorijama po materijalu, npr. Modni nakit.
+	foreach ( carevna_listing_types( $family ) as $slug => $label ) {
+		$chips[] = array(
+			'label'  => $label,
+			'url'    => add_query_arg( array_merge( $keep, array( 'tip' => $slug ) ), $base ),
+			'active' => $tip === $slug,
+		);
 	}
 	$groups = carevna_filter_groups();
 	if ( isset( $groups['vrsta'] ) ) {
@@ -253,6 +265,114 @@ function carevna_quick_chips(): array {
 	return $chips;
 }
 
+
+/* ---------- Vrsta nakita u kategorijama po materijalu (?tip=ogrlice) ---------- */
+
+/**
+ * Kategorije koje su vrsta nakita, redom kako idu u čipovima.
+ */
+function carevna_type_slugs(): array {
+	return array(
+		'mindjuse'  => 'Minđuše',
+		'narukvice' => 'Narukvice',
+		'ogrlice'   => 'Ogrlice',
+		'prstenje'  => 'Prstenje',
+		'privesci'  => 'Privesci',
+		'setovi'    => 'Setovi',
+		'pirsing'   => 'Pirsing',
+	);
+}
+
+/**
+ * Izabrana vrsta (?tip=), prazno ako nije.
+ */
+function carevna_filter_tip(): string {
+	// phpcs:ignore WordPress.Security.NonceVerification
+	$tip = isset( $_GET['tip'] ) ? sanitize_key( wp_unslash( $_GET['tip'] ) ) : '';
+	return isset( carevna_type_slugs()[ $tip ] ) ? $tip : '';
+}
+
+/**
+ * Trenutna kategorija nije vrsta nakita (npr. Modni nakit, Srebrni nakit, Pokloni), pa ima smisla birati vrstu.
+ */
+function carevna_listing_is_mixed(): bool {
+	if ( ! is_product_category() ) {
+		return false;
+	}
+	$term  = get_queried_object();
+	$types = carevna_type_slugs();
+	if ( isset( $types[ $term->slug ] ) ) {
+		return false;
+	}
+	foreach ( get_ancestors( $term->term_id, 'product_cat' ) as $id ) {
+		$parent = get_term( $id, 'product_cat' );
+		if ( $parent && ! is_wp_error( $parent ) && isset( $types[ $parent->slug ] ) ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * Vrste koje postoje u ovoj kategoriji (bar dve), bez onih koje već imaju svoju stranu u čipovima
+ * (npr. u Srebrnom nakitu Srebrne minđuše i Srebrni lančići).
+ *
+ * @param array|null $family Porodica iz carevna_nav_family_of().
+ */
+function carevna_listing_types( $family = null ): array {
+	if ( ! carevna_listing_is_mixed() ) {
+		return array();
+	}
+	$covered = array();
+	$pages   = array(
+		'srebrne-mindjuse' => 'mindjuse',
+		'srebrni-lancici'  => 'ogrlice',
+		'zlatne-mindjuse'  => 'mindjuse',
+		'visece-mindjuse'  => 'mindjuse',
+	);
+	foreach ( (array) ( $family['children'] ?? array() ) as $child ) {
+		if ( isset( $pages[ $child->slug ] ) ) {
+			$covered[] = $pages[ $child->slug ];
+		}
+	}
+	$ids   = carevna_context_product_ids();
+	$found = array();
+	foreach ( carevna_type_slugs() as $slug => $label ) {
+		if ( in_array( $slug, $covered, true ) ) {
+			continue;
+		}
+		$term = get_term_by( 'slug', $slug, 'product_cat' );
+		if ( ! $term ) {
+			continue;
+		}
+		$kids = get_term_children( $term->term_id, 'product_cat' );
+		$in   = array_map( 'intval', (array) get_objects_in_term( array_merge( array( $term->term_id ), is_array( $kids ) ? $kids : array() ), 'product_cat' ) );
+		if ( array_intersect( $ids, $in ) ) {
+			$found[ $slug ] = $label;
+		}
+	}
+	return count( $found ) >= 2 ? $found : array();
+}
+
+// ?tip=ogrlice: samo ta vrsta u trenutnoj kategoriji.
+add_action(
+	'woocommerce_product_query',
+	static function ( $query ) {
+		$tip = carevna_filter_tip();
+		if ( '' === $tip || ! carevna_listing_is_mixed() ) {
+			return;
+		}
+		$tax   = (array) $query->get( 'tax_query' );
+		$tax[] = array(
+			'taxonomy'         => 'product_cat',
+			'field'            => 'slug',
+			'terms'            => array( $tip ),
+			'include_children' => true,
+			'operator'         => 'IN',
+		);
+		$query->set( 'tax_query', $tax );
+	}
+);
 
 /* ---------- Za nju / Za njega ---------- */
 

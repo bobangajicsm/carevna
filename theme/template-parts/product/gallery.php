@@ -1,7 +1,7 @@
 <?php
 /**
- * Galerija kao na canvasu (Ana Luisa): na desktopu sličice levo i velika fotka sa strelicama,
- * na telefonu slajder i sličice ispod. Video (polje "Video (mp4)") ide poslednji.
+ * Galerija kao na canvasu (Ana Luisa): na desktopu sličice levo i velika fotka, na telefonu slajder
+ * (prevlačenje) i sličice ispod. Bez strelica i brojača preko fotke. Video (polje "Video (mp4)") ide poslednji.
  * Natpis na slici (npr. "Na modelu") je "Legenda" fotke u medijima.
  *
  * @package carevna
@@ -76,11 +76,6 @@ if ( $product->is_on_sale() && $product->is_type( 'simple' ) && (float) $product
 
 		<?php if ( $sale ) : ?>
 			<span class="pdp-gallery__sale"><?php echo esc_html( $sale ); ?></span>
-		<?php endif; ?>
-		<?php if ( $total > 1 ) : ?>
-			<button type="button" class="pdp-gallery__arrow pdp-gallery__arrow--prev js-pdp-prev" aria-label="Prethodna fotografija" disabled><?php echo carevna_icon( 'left', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
-			<button type="button" class="pdp-gallery__arrow pdp-gallery__arrow--next js-pdp-next" aria-label="Sledeća fotografija"><?php echo carevna_icon( 'right', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
-			<span class="pdp-gallery__count" aria-hidden="true"><span class="js-pdp-index">1</span> / <?php echo (int) $total; ?></span>
 		<?php endif; ?>
 	</div>
 
