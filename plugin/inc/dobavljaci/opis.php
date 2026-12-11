@@ -10,7 +10,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Povećaj kad se promene šabloni: sinhronizacija tada prepiše automatske opise (ne i ručne).
-const CAREVNA_OPIS_V = 3;
+const CAREVNA_OPIS_V = 4;
 
 /**
  * Činjenice iz Linea opisa: "Materijal: Srebro 925 / Dužina: 40+5cm" → ['materijal' => 'Srebro 925', 'duzina' => '40+5cm'].
@@ -135,8 +135,8 @@ function carevna_opis_pick( array $options, int $seed, int $salt = 0 ): string {
 }
 
 /**
- * Brend komada iz Lineinih kategorija ("LAURA P minđuše" → laura-p). Sopstvenu LINEA kolekciju ne vraćamo:
- * Linea kao dobavljač se ne ističe na sajtu.
+ * Brend komada iz Lineinih kategorija ("LAURA P minđuše" → laura-p, "LINEA narukvice" → linea).
+ * Kod Linee nijedan proizvod nema dva brenda; ako se ikad desi, jači brend ide pre LINEA.
  *
  * @param array $item Proizvod iz Store API-ja.
  */
@@ -147,16 +147,21 @@ function carevna_opis_brand( array $item ): string {
 		'GUESS'    => 'guess',
 		'LOTUS'    => 'lotus',
 		'FESTINA'  => 'festina',
+		'LINEA'    => 'linea',
 	);
+	$found = '';
 	foreach ( (array) ( $item['categories'] ?? array() ) as $cat ) {
 		$name = mb_strtoupper( html_entity_decode( (string) ( $cat['name'] ?? '' ), ENT_QUOTES, 'UTF-8' ) );
 		foreach ( $brands as $prefix => $slug ) {
 			if ( 0 === strpos( $name, $prefix ) ) {
-				return $slug;
+				if ( 'linea' !== $slug ) {
+					return $slug;
+				}
+				$found = $slug;
 			}
 		}
 	}
-	return '';
+	return $found;
 }
 
 /**
@@ -192,6 +197,10 @@ function carevna_opis_brand_lines( string $brand, string $raw ): array {
 			$out['origin'] = 'Originalni Festina nakit.';
 			$out['li']     = 'Festina';
 			break;
+		case 'linea':
+			$out['origin'] = 'Iz kolekcije Linea.';
+			$out['li']     = 'Linea';
+			break;
 	}
 	if ( false !== strpos( $low, 'laborator' ) ) {
 		if ( 'speranza' === $brand ) {
@@ -199,9 +208,12 @@ function carevna_opis_brand_lines( string $brand, string $raw ): array {
 		} elseif ( 'laura-p' === $brand ) {
 			$out['lab'] = 'Nakit je hipoalergen i sertifikovan u domaćim i međunarodnim laboratorijama, u skladu sa standardima Evropske unije.';
 		} elseif ( false !== strpos( $low, 'zdravstveni sertifikat' ) ) {
-			$out['lab'] = 'Kolekcija je prošla analize u svetski priznatoj stranoj laboratoriji i u domaćoj laboratoriji i ima zdravstveni sertifikat, pa je bezbedna za kožu.';
+			$out['lab'] = ( 'linea' === $brand ? 'Kolekcija Linea' : 'Kolekcija' ) . ' prošla je analize u svetski priznatoj stranoj laboratoriji i u domaćoj laboratoriji i ima zdravstveni sertifikat, pa je bezbedna za kožu.';
 		} else {
-			$out['lab'] = 'Nakit je prošao ispitivanja u domaćim i stranim laboratorijama.';
+			$out['lab'] = ( 'linea' === $brand ? 'Kolekcija Linea prošla je' : 'Nakit je prošao' ) . ' ispitivanja u domaćim i stranim laboratorijama.';
+		}
+		if ( 'linea' === $brand ) {
+			$out['origin'] = ''; // Ime kolekcije je već u rečenici o laboratorijama.
 		}
 	}
 	return $out;
