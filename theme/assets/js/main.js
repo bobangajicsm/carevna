@@ -391,8 +391,10 @@
 			.then(function (r) { return r.text(); })
 			.then(function (html) {
 				var doc = new DOMParser().parseFromString(html, 'text/html');
-				var grid = $('.product-grid');
-				$$('.product-grid > li', doc).forEach(function (li) { grid.appendChild(li); });
+				var gridBefore = function (root, pagerEl) { var list = Array.prototype.slice.call(root.querySelectorAll('.product-grid')); var found = null; list.forEach(function (g) { if (pagerEl && (g.compareDocumentPosition(pagerEl) & 4)) { found = g; } }); return found || list[list.length - 1]; };
+				var grid = gridBefore(document, more.closest('.pager'));
+				var newGrid = gridBefore(doc, doc.querySelector('.pager'));
+				if (grid && newGrid) { Array.prototype.slice.call(newGrid.children).forEach(function (li) { if (li.tagName === 'LI') { grid.appendChild(li); } }); }
 				paintWish(grid);
 				var oldPager = more.closest('.pager');
 				var newPager = $('.pager', doc);

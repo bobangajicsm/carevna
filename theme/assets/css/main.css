@@ -823,6 +823,8 @@ p { margin: 0; }
 
 	.hide-mobile { display: none !important; }
 	.show-mobile { display: revert !important; }
+	.btn.show-mobile { display: inline-flex !important; }
+	.btn.btn--block.show-mobile { display: flex !important; }
 	.hdr-desktop { display: none !important; }
 	.hdr-mobile { display: inline-flex !important; }
 	.hdr-cart__badge.hdr-mobile[hidden] { display: none !important; }
