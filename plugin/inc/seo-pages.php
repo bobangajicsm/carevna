@@ -535,3 +535,24 @@ add_action(
 		<?php
 	}
 );
+
+/*
+ * Rank Math testovi koji ne odgovaraju prodavnici nakita:
+ * - dužina 600+ reči: opis proizvoda od 600 reči bio bi prazna priča (kupac čita fotke, mere i materijal);
+ * - Content AI: plaćena RM usluga; sadržaj (TOC): proizvod i kategorija nisu članci.
+ * Ostali testovi (ključna reč u naslovu, opisu, URL-u, podnaslovu, alt, veze…) ostaju.
+ */
+add_filter(
+	'rank_math/researches/tests',
+	static function ( $tests, $type ) {
+		unset( $tests['hasContentAI'], $tests['contentHasTOC'] );
+		$post_id = isset( $_GET['post'] ) ? (int) $_GET['post'] : 0; // phpcs:ignore WordPress.Security.NonceVerification
+		$is_prod = 'post' === $type && ( ( $post_id && 'product' === get_post_type( $post_id ) ) || ( isset( $_GET['post_type'] ) && 'product' === $_GET['post_type'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		if ( $is_prod ) {
+			unset( $tests['lengthContent'] );
+		}
+		return $tests;
+	},
+	10,
+	2
+);

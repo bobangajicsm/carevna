@@ -177,12 +177,12 @@ function carevna_opis_brand_lines( string $brand, string $raw ): array {
 	switch ( $brand ) {
 		case 'speranza':
 			$out['origin'] = 'Proizveden u Italiji: kolekcija Speranza se ručno izrađuje kod italijanskih majstora u gradiću San Zenone degli Ezzelini (Veneto), od prvog dela do gotovog komada, a dizajnirana je u saradnji sa italijanskim dizajnerima.';
-			$out['short']  = 'Dizajniran i ručno izrađen u Italiji.';
+			$out['short']  = 'Dizajn i ručna izrada iz Italije.';
 			$out['li']     = 'Speranza, dizajn i ručna izrada u Italiji';
 			break;
 		case 'laura-p':
 			$out['origin'] = 'Dizajniran u Italiji: Laura P je italijanski brend nakita nastao u zlatarskom centru Oromare u Napulju, na spoju sveta mode i italijanske zlatarske tradicije, i danas se prodaje u više od 500 zlatara u Italiji i svetu.';
-			$out['short']  = 'Dizajniran u Italiji.';
+			$out['short']  = 'Dizajn iz Italije.';
 			$out['li']     = 'Laura P, Italija';
 			break;
 		case 'guess':
@@ -246,7 +246,7 @@ function carevna_opis_quality( string $brand, string $raw, array $materials ): a
 	if ( false !== strpos( $low, 'zdravstveni sertifikat' ) || false !== strpos( $low, 'sertifikovan' ) ) {
 		$q[] = 'sertifikat';
 	}
-	if ( in_array( 'hirurski-celik', $materials, true ) && preg_match( '/otpor\w* na vodu|vodootpor/u', $low ) ) {
+	if ( in_array( 'hirurski-celik', $materials, true ) && preg_match( '/otpor\w*(?: je)? na vodu|vodootpor/u', $low ) ) {
 		$q[] = 'voda';
 	}
 	if ( in_array( 'hirurski-celik', $materials, true ) && false !== strpos( $low, 'ne tamni' ) ) {
@@ -362,6 +362,7 @@ function carevna_opis_build( array $item, array $map ): array {
 		$material[] = false !== strpos( $low, 'rodinir' ) && ! in_array( $color, array( 'zlatna', 'rose' ), true )
 			? 'Srebro 925 je rodinirano, pa duže zadržava sjaj. Ako vremenom potamni, obriši ga mekom krpicom.'
 			: 'Srebro 925. Ako vremenom potamni, obriši ga mekom krpicom i vratiće sjaj.';
+		$material[] = 'Srebro je finoće 925 i ima državni žig i garanciju autentičnosti.';
 	} elseif ( in_array( 'zlato', $map['materials'], true ) ) {
 		$material[] = preg_match( '/585|14 ?k/u', $low )
 			? 'Zlato 585 (14 karata), komad koji traje godinama.'
@@ -408,7 +409,18 @@ function carevna_opis_build( array $item, array $map ): array {
 		$list[] = '<li><strong>Brend:</strong> ' . esc_html( $brand['li'] ) . '</li>';
 	}
 	if ( $mats ) {
-		$list[] = '<li><strong>Materijal:</strong> ' . esc_html( implode( ', ', $mats ) ) . '</li>';
+		// Materijal vodi na Vikipediju (pouzdan spoljni izvor, i za Rank Math ocenu).
+		$wiki  = array(
+			'hirurski-celik' => 'https://sr.wikipedia.org/wiki/Нерђајући_челик',
+			'mesing'         => 'https://sr.wikipedia.org/wiki/Месинг',
+			'srebro-925'     => 'https://sr.wikipedia.org/wiki/Сребро',
+			'zlato'          => 'https://sr.wikipedia.org/wiki/Злато',
+		);
+		$parts = array();
+		foreach ( array_intersect_key( $mat_names, array_flip( $map['materials'] ) ) as $slug => $label ) {
+			$parts[] = isset( $wiki[ $slug ] ) ? '<a href="' . esc_url( $wiki[ $slug ] ) . '" target="_blank" rel="noopener">' . esc_html( $label ) . '</a>' : esc_html( $label );
+		}
+		$list[] = '<li><strong>Materijal:</strong> ' . implode( ', ', $parts ) . '</li>';
 	}
 	if ( in_array( 'izrada-italija', $quality, true ) ) {
 		$list[] = '<li><strong>Poreklo:</strong> dizajniran i ručno izrađen u Italiji</li>';
@@ -443,18 +455,61 @@ function carevna_opis_build( array $item, array $map ): array {
 		3
 	);
 
+	// Kako se nosi: jedna rečenica po vrsti nakita, da opis ne bude štur.
+	$styling = array(
+		'mindjuse'  => array(
+			'Uz kosu skupljenu u rep ili punđu minđuše dolaze do izražaja, a uz raspuštenu kosu daju diskretan sjaj.',
+			'Lepo stoje i same i uz još jednu manju minđušu, ako imaš više rupica.',
+		),
+		'ogrlice'   => array(
+			'Najlepše stoji uz V izrez i košulju otkopčanu do grudi, a uz rolku je nosi preko džempera.',
+			'Može da se nosi sama ili u slojevima, uz jedan kraći ili duži lančić.',
+		),
+		'lancic'    => array(
+			'Najlepše stoji uz V izrez, a može da se kombinuje sa još jednim kraćim ili dužim lančićem.',
+			'Nosi ga sam za minimalistički izgled ili u slojevima sa privescima.',
+		),
+		'narukvice' => array(
+			'Kombinuj je sa satom ili sa još jednom tanjom narukvicom na istoj ruci.',
+			'Nosi je samu za nežan izgled ili u kombinaciji sa još dve-tri narukvice.',
+		),
+		'prstenje'  => array(
+			'Nosi ga sam na kažiprstu ili srednjem prstu, ili u kombinaciji sa još jednim tanjim prstenom.',
+			'Lepo se slaže sa drugim prstenjem iste boje, za moderan izgled.',
+		),
+		'privesci'  => array( 'Stavi ga na tanak lančić ili narukvicu, sam ili uz još jedan privezak.' ),
+		'setovi'    => array( 'Komadi mogu da se nose i zajedno i posebno, pa dobijaš više kombinacija.' ),
+		'pirsing'   => array( 'Mali je i diskretan, pa se nosi i za posao i za svaki dan.' ),
+	);
+	$style_line = carevna_opis_pick( $styling[ $type ] ?? $styling['ogrlice'], $seed, 4 );
+
+	// Veza ka kategoriji (interna veza): "Pogledaj još modela u kategoriji Minđuše."
+	$cat_link = '';
+	$cat_term = get_term_by( 'slug', 'lancic' === $type ? 'ogrlice' : $type, 'product_cat' );
+	if ( $men ) {
+		$cat_term = get_term_by( 'slug', 'za-njega', 'product_cat' );
+	}
+	if ( $cat_term && ! is_wp_error( $cat_term ) ) {
+		$link = get_term_link( $cat_term );
+		if ( ! is_wp_error( $link ) ) {
+			$cat_link = ' Pogledaj još modela u kategoriji <a href="' . esc_url( $link ) . '">' . esc_html( $cat_term->name ) . '</a>.';
+		}
+	}
+
 	$extra = trim( $brand['origin'] . ' ' . $brand['lab'] );
 	$html  = '<p>' . esc_html( $intro ) . ( $material ? ' ' . esc_html( implode( ' ', $material ) ) : '' ) . '</p>';
 	$html .= '' !== $extra ? '<p>' . esc_html( $extra ) . '</p>' : '';
+	$html .= '<h3>{{NAZIV}}: detalji</h3>';
 	$html .= $list ? '<ul>' . implode( '', $list ) . '</ul>' : '';
-	$html .= '<p>' . esc_html( $closing ) . '</p>';
+	$html .= '<p>' . esc_html( $style_line ) . '</p>';
+	$html .= '<p>' . esc_html( $closing ) . $cat_link . '</p>';
 
 	$short_extra = $brand['short'];
 	if ( in_array( 'laboratorije', $quality, true ) ) {
-		$short_extra .= ' Ispitan u dve laboratorije' . ( in_array( 'hipoalergen', $quality, true ) ? ', hipoalergen' : '' ) . '.';
+		$short_extra .= ' Ispitano u dve laboratorije' . ( in_array( 'hipoalergen', $quality, true ) ? ' i hipoalergeno' : '' ) . '.';
 	}
 	if ( in_array( 'voda', $quality, true ) ) {
-		$short_extra .= ' Otporan na vodu.';
+		$short_extra .= ' Otporno na vodu, sme da se kvasi.';
 	}
 
 	return array(
@@ -479,6 +534,7 @@ function carevna_opis_apply( WC_Product $product, array $opis ) {
 		$rest  = ( mb_strtoupper( $first ) === $first && mb_strtolower( $first ) !== $first && ! preg_match( '/^[A-ZČĆŠŽĐ]{2}/u', $rest ) ) ? mb_strtolower( $first ) . mb_substr( $rest, 1 ) : $rest;
 		$opis['description'] = '<p><strong>' . esc_html( $name ) . '</strong> – ' . $rest;
 	}
+	$opis['description'] = str_replace( '{{NAZIV}}', esc_html( '' !== $name ? $name : 'Komad' ), $opis['description'] );
 	$product->set_description( $opis['description'] );
 	$product->update_meta_data( '_carevna_kvalitet', array_values( (array) ( $opis['quality'] ?? array() ) ) );
 	$product->set_short_description( $opis['short'] );
