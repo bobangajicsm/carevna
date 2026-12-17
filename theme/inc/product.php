@@ -354,11 +354,16 @@ function carevna_unboxing(): void {
 	?>
 	<section class="unbox" aria-labelledby="unbox-title">
 		<div class="container unbox__inner">
-			<div class="unbox__visual" aria-hidden="true">
+			<?php $cards = function_exists( 'carevna_cards_image_id' ) ? carevna_cards_image_id() : 0; ?>
+			<div class="unbox__visual<?php echo $cards ? ' unbox__visual--photo' : ''; ?>" aria-hidden="true">
+				<?php if ( $cards ) : ?>
+					<?php echo wp_get_attachment_image( $cards, 'large', false, array( 'class' => 'unbox__photo', 'alt' => '', 'loading' => 'lazy', 'sizes' => '(max-width: 959px) 92vw, 460px' ) ); ?>
+				<?php else : ?>
 				<div class="unbox__box">
 					<span class="unbox__lid"><?php carevna_logo_svg(); ?></span>
 					<span class="unbox__ribbon"></span>
 				</div>
+				<?php endif; ?>
 				<div class="unbox__cert">
 					<span class="unbox__cert-logo"><?php carevna_logo_svg(); ?></span>
 					<span class="unbox__cert-title">Sertifikat kvaliteta</span>
@@ -368,9 +373,10 @@ function carevna_unboxing(): void {
 			</div>
 			<div class="unbox__text">
 				<p class="script-label">kako stiže tvoj nakit</p>
-				<h2 id="unbox-title" class="unbox__title">Spakovan kao poklon, sa sertifikatom</h2>
+				<h2 id="unbox-title" class="unbox__title">Spakovan kao poklon, sa čestitkom i sertifikatom</h2>
 				<ol class="unbox__list">
 					<li><?php echo carevna_icon( 'gift', 20, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><strong>Carevna poklon kutijica</strong>Svaki komad stiže u našoj kutijici sa logom, gratis, spreman za poklon.</span></li>
+					<li><?php echo carevna_icon( 'mail', 20, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><strong>Čestitka sa tvojom porukom</strong>Za rođendan, venčanje, diplomu ili samo „hvala“: izaberi da je poklon i napiši poruku, mi je upišemo na čestitku.</span></li>
 					<li><?php echo carevna_icon( 'doc', 20, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><strong>Sertifikat uz sav nakit</strong>Uz svaki komad dobijaš sertifikat kvaliteta, da znaš od čega je napravljen.</span></li>
 					<li><?php echo carevna_icon( 'flask', 20, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><strong>Proveren kvalitet</strong>Kolekcije su ispitane u domaćoj i stranoj laboratoriji i nisu štetne za kožu.</span></li>
 					<li><?php echo carevna_icon( 'cash', 20, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><strong>Plaćaš kad stigne</strong>Paket stiže za <?php echo esc_html( carevna_opt( 'delivery_time' ) ? carevna_opt( 'delivery_time' ) : '2–3 radna dana' ); ?>, plaćaš kuriru. Povrat 14 dana.</span></li>

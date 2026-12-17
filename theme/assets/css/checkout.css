@@ -376,7 +376,7 @@
 .payment_box { padding: 16px 22px; border: 1px solid var(--c-line); border-top: 0; font-size: 13px; color: var(--c-muted); }
 
 /* Poklon */
-.co-gift__card { border: 1px solid var(--c-line-strong, #D9CFC8); background: var(--c-bg); transition: border-color .2s; }
+.co-gift__card { border: 1px solid var(--c-ink); background: var(--c-bg); transition: border-color .2s; }
 .co-gift__card:has(.js-gift-toggle:checked) { border-color: var(--c-ink); background: var(--c-blush); }
 .co-gift__head { display: flex; align-items: center; gap: 14px; padding: 16px 18px; cursor: pointer; }
 .co-gift__head input[type="checkbox"] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--c-ink); }
