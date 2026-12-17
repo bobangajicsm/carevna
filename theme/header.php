@@ -91,6 +91,12 @@ if ( function_exists( 'carevna_is_checkout_flow' ) && carevna_is_checkout_flow()
 		$carevna_gifts = get_term_by( 'slug', 'pokloni', 'product_cat' );
 		if ( $carevna_gifts ) :
 			$carevna_gift_img = (int) get_term_meta( $carevna_gifts->term_id, 'thumbnail_id', true );
+			if ( ! $carevna_gift_img ) {
+				// Kategorija nema svoju sliku: fotka najprodavanijeg poklona do 4.000 din (inače bi ostao prazan box).
+				$carevna_gift_ids = wc_get_products( array( 'category' => array( 'pokloni' ), 'status' => 'publish', 'stock_status' => 'instock', 'limit' => 1, 'orderby' => 'popularity', 'max_price' => 4000, 'return' => 'ids' ) );
+				$carevna_gift_p   = $carevna_gift_ids ? wc_get_product( (int) $carevna_gift_ids[0] ) : null;
+				$carevna_gift_img = $carevna_gift_p ? (int) $carevna_gift_p->get_image_id() : 0;
+			}
 			?>
 			<a class="mobile-menu__gift" href="<?php echo esc_url( add_query_arg( 'max_price', 4000, get_term_link( $carevna_gifts ) ) ); ?>">
 				<?php

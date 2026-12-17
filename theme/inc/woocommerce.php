@@ -181,3 +181,22 @@ function carevna_page_range(): array {
 function carevna_show_promo_tile(): bool {
 	return (bool) $GLOBALS['wp_query']->get( 'carevna_ppp' ) && 1 === max( 1, (int) wc_get_loop_prop( 'current_page' ) ) && (int) wc_get_loop_prop( 'total' ) > 2;
 }
+
+/*
+ * Fotke dobavljača su kvadratne (1:1), a kartice i galerija su 4:5. Sa "cover" se svaka kvadratna fotka
+ * secka levo i desno (ogrlice ostaju bez krajeva). Kvadratne i položene fotke dobijaju klasu is-contain
+ * i prikazuju se cele, na podlozi kartice; uspravne (naše 4:5 na modelu) i dalje popunjavaju okvir.
+ */
+add_filter(
+	'wp_get_attachment_image_attributes',
+	static function ( $attr, $attachment, $size ) {
+		$src = wp_get_attachment_image_src( $attachment->ID, $size );
+		if ( $src && ! empty( $src[1] ) && ! empty( $src[2] ) && $src[1] / $src[2] >= 0.9 ) {
+			$attr['class'] = trim( ( $attr['class'] ?? '' ) . ' is-contain' );
+		}
+		return $attr;
+	},
+	10,
+	3
+);
+
