@@ -58,17 +58,28 @@
 	pointer-events: none;
 }
 
+/* Trakice kao na jb-jewellery.rs: koliko fotki ima i koja je na ekranu. */
 .product-card__dots {
 	position: absolute;
-	left: 50%;
-	bottom: 10px;
+	left: 8px;
+	right: 46px; /* srce je gore desno */
+	top: 8px;
+	z-index: 1;
 	display: flex;
-	gap: 5px;
-	transform: translateX(-50%);
+	gap: 4px;
 	pointer-events: none;
 }
-.product-card__dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(30, 26, 27, .25); }
+.product-card__dots i { flex: 1; height: 2px; border-radius: 2px; background: rgba(30, 26, 27, .16); transition: background .25s var(--ease); }
 .product-card__dots i.is-on { background: var(--c-ink); }
+@media (max-width: 959px) {
+	.product-card__media .product-card__badge { top: 16px; }
+}
+
+/* Mali preview: druga fotka proviri sa desne strane (v2.js, jednom po kartici). */
+@media (max-width: 959px) {
+	.product-card__slides .product-card__slide { transition: transform .45s var(--ease); }
+	.product-card__slides.is-peek .product-card__slide { transform: translateX(-16%); }
+}
 
 .product-card__add {
 	position: absolute;
@@ -744,6 +755,14 @@
 	.lp-hero__actions .btn { width: 100%; }
 	.lp-hero__actions .text-link { align-self: center; min-height: 40px; display: inline-flex; align-items: center; font-size: 12px; }
 
+	/* Proizvodi gore: na telefonu hero je samo naslov i kratak uvod, bez velike slike i dugmeta (lista je odmah ispod). */
+	.lp-hero__inner { grid-template-areas: "title" "lead" "actions"; padding-block: 14px 16px; }
+	.lp-hero__media { display: none; }
+	.lp-hero__lead { margin-top: 8px; }
+	.lp-hero__actions { margin-top: 4px; }
+	.lp-hero__actions .btn { display: none; }
+	.shop--landing .shop-bar__title { display: none; }
+
 	.shop > .lp-chips { padding-top: 22px; padding-bottom: 0; }
 	/* Putanja u sredini svoje trake, iznad roze hero sekcije */
 	.shop--landing > .breadcrumb { padding-top: 12px; padding-bottom: 12px; }
@@ -806,4 +825,111 @@
 	width: 100%;
 	height: 100%;
 	object-fit: contain;
+}
+
+/* ---------- Kvalitet na strani proizvoda (Italija, laboratorije, voda…), dec 2026 ---------- */
+
+.pdp-quality {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 12px 0 2px;
+	padding: 0;
+	list-style: none;
+}
+.pdp-quality li {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 10px;
+	border-radius: var(--radius-pill);
+	background: var(--c-blush);
+	font-size: 12px;
+	line-height: 1.2;
+	color: var(--c-ink);
+}
+.pdp-quality .icon { flex: none; }
+
+/* ---------- Kako stiže tvoj nakit (kutijica + sertifikat) ---------- */
+
+.unbox { padding: 72px 0; background: var(--c-sand); }
+.unbox__inner {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+	align-items: center;
+	gap: 56px;
+}
+.unbox__visual {
+	position: relative;
+	height: 340px;
+	max-width: 460px;
+	width: 100%;
+	justify-self: center;
+}
+.unbox__box {
+	position: absolute;
+	left: 4%;
+	bottom: 8%;
+	width: 62%;
+	aspect-ratio: 1 / 1;
+	border-radius: 10px;
+	background: linear-gradient(160deg, #F8E9E6 0%, #EFD6D1 100%);
+	box-shadow: 0 24px 40px -18px rgba(110, 40, 60, .35), inset 0 0 0 1px rgba(166, 61, 91, .12);
+}
+.unbox__lid {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--c-accent);
+}
+.unbox__lid .logo__svg { width: 70%; height: auto; aspect-ratio: 1051 / 360; fill: currentColor; }
+.unbox__ribbon {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	right: 16%;
+	width: 9px;
+	background: linear-gradient(90deg, #C9849A, #B5627C);
+	opacity: .85;
+}
+.unbox__cert {
+	position: absolute;
+	right: 2%;
+	top: 4%;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 7px;
+	width: 44%;
+	padding: 18px 16px 20px;
+	border-radius: 4px;
+	background: #FFFCF9;
+	box-shadow: 0 18px 32px -16px rgba(30, 26, 27, .3), inset 0 0 0 1px rgba(166, 61, 91, .18);
+	transform: rotate(5deg);
+	color: var(--c-accent);
+}
+.unbox__cert-logo .logo__svg { width: 92px; height: auto; aspect-ratio: 1051 / 360; fill: currentColor; }
+.unbox__cert-title { font-family: var(--f-serif); font-size: 13px; color: var(--c-ink); text-align: center; }
+.unbox__cert-line { width: 82%; height: 2px; border-radius: 2px; background: rgba(30, 26, 27, .1); }
+.unbox__cert-line--short { width: 54%; }
+.unbox__cert-seal { margin-top: 4px; }
+
+.unbox__title { margin: 6px 0 22px; font-family: var(--f-serif); font-size: 38px; line-height: 1.1; }
+.unbox__list { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.unbox__list li { display: flex; gap: 14px; align-items: flex-start; }
+.unbox__list .icon { flex: none; margin-top: 2px; }
+.unbox__list span { font-size: 14px; line-height: 1.6; color: #4A3F3A; }
+.unbox__list strong { display: block; font-weight: 500; color: var(--c-ink); }
+
+@media (max-width: 959px) {
+	.unbox { padding: 44px 0; }
+	.unbox__inner { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+	.unbox__visual { height: 230px; max-width: 340px; }
+	.unbox__title { font-size: 28px; margin-bottom: 18px; }
+	.unbox__cert { padding: 12px 10px 14px; gap: 5px; }
+	.unbox__cert-logo .logo__svg { width: 64px; }
+	.unbox__cert-title { font-size: 11px; }
+	.pdp-quality li { font-size: 11.5px; padding: 5px 9px; }
 }

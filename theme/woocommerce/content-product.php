@@ -1,7 +1,8 @@
 <?php
 /**
  * Kartica proizvoda (Ana Luisa): fotka 4:5, na hover video ako ga proizvod ima, inače druga fotka,
- * i traka "Dodaj u korpu". Na telefonu se fotke prevlače prstom, a + dodaje u korpu.
+ * i traka "Dodaj u korpu". Na telefonu se prevlače prve dve fotke (pa video, ako postoji), sa trakicama
+ * kao na jb-jewellery.rs, a + dodaje u korpu.
  * Proizvodi sa izborom (dužina, veličina) umesto dodavanja vode na stranu proizvoda.
  *
  * @package carevna
@@ -32,13 +33,14 @@ $carevna_alt      = $carevna_video || $carevna_hover;
 			<a class="product-card__slide product-card__slide--main" href="<?php echo esc_url( $carevna_link ); ?>" tabindex="-1" aria-hidden="true">
 				<?php echo $product->get_image( 'woocommerce_thumbnail', array( 'class' => 'product-card__main' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 			</a>
-			<?php if ( $carevna_video ) : ?>
-				<a class="product-card__slide product-card__slide--alt" href="<?php echo esc_url( $carevna_link ); ?>" tabindex="-1" aria-hidden="true">
-					<video class="product-card__video" src="<?php echo esc_url( $carevna_video ); ?>" muted loop playsinline preload="none"<?php echo $carevna_hover ? ' poster="' . esc_url( (string) wp_get_attachment_image_url( $carevna_hover, 'woocommerce_thumbnail' ) ) . '"' : ''; ?>></video>
-				</a>
-			<?php elseif ( $carevna_hover ) : ?>
-				<a class="product-card__slide product-card__slide--alt" href="<?php echo esc_url( $carevna_link ); ?>" tabindex="-1" aria-hidden="true">
+			<?php if ( $carevna_hover ) : ?>
+				<a class="product-card__slide product-card__slide--alt<?php echo $carevna_video ? ' product-card__slide--img2' : ''; ?>" href="<?php echo esc_url( $carevna_link ); ?>" tabindex="-1" aria-hidden="true">
 					<?php echo wp_get_attachment_image( $carevna_hover, 'woocommerce_thumbnail', false, array( 'class' => 'product-card__hover', 'alt' => '', 'loading' => 'lazy' ) ); ?>
+				</a>
+			<?php endif; ?>
+			<?php if ( $carevna_video ) : ?>
+				<a class="product-card__slide product-card__slide--alt product-card__slide--video" href="<?php echo esc_url( $carevna_link ); ?>" tabindex="-1" aria-hidden="true">
+					<video class="product-card__video" src="<?php echo esc_url( $carevna_video ); ?>" muted loop playsinline preload="none"<?php echo $carevna_hover ? ' poster="' . esc_url( (string) wp_get_attachment_image_url( $carevna_hover, 'woocommerce_thumbnail' ) ) . '"' : ''; ?>></video>
 				</a>
 			<?php endif; ?>
 		</div>
@@ -51,7 +53,7 @@ $carevna_alt      = $carevna_video || $carevna_hover;
 			<span class="product-card__tag" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z" fill="currentColor"/></svg>Video</span>
 		<?php endif; ?>
 		<?php if ( $carevna_alt ) : ?>
-			<span class="product-card__dots" aria-hidden="true"><i class="is-on"></i><i></i></span>
+			<span class="product-card__dots" aria-hidden="true"><i class="is-on"></i><i></i><?php echo ( $carevna_video && $carevna_hover ) ? '<i></i>' : ''; ?></span>
 		<?php endif; ?>
 		<button type="button" class="wish-btn js-wish" data-product="<?php echo esc_attr( $product->get_id() ); ?>" aria-pressed="false" aria-label="<?php echo esc_attr( 'Dodaj u omiljeno: ' . $carevna_name ); ?>">
 			<?php echo carevna_icon( 'heart', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>

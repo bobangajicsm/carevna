@@ -31,6 +31,16 @@ function carevna_logo( string $context = 'header' ): void {
 }
 
 /**
+ * Samo SVG logotipa (bez linka), za kutijicu i sertifikat u sekciji "Kako stiže".
+ */
+function carevna_logo_svg(): void {
+	printf(
+		'<svg class="logo__svg" viewBox="0 0 1051 360" aria-hidden="true" focusable="false"><use href="%s#logo"></use></svg>',
+		esc_url( CAREVNA_URI . '/assets/img/logo.svg?v=' . carevna_asset_version( 'assets/img/logo.svg' ) )
+	);
+}
+
+/**
  * Broj stavki u korpi.
  */
 function carevna_cart_count(): int {

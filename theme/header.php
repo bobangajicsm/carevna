@@ -46,6 +46,7 @@ if ( function_exists( 'carevna_is_checkout_flow' ) && carevna_is_checkout_flow()
 		<?php carevna_logo( 'header' ); ?>
 
 		<div class="site-header__side site-header__side--right">
+			<button type="button" class="hdr-icon hdr-mobile hdr-search js-search-toggle" aria-controls="search-panel" aria-expanded="false" aria-label="Pretraga"><?php echo carevna_icon( 'search', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
 			<a class="hdr-link hdr-desktop" href="<?php echo esc_url( carevna_page_url( 'omiljeno' ) ); ?>"><?php echo carevna_icon( 'heart' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Omiljeno</a>
 			<a class="hdr-link hdr-cart" href="<?php echo esc_url( carevna_cart_url() ); ?>" aria-label="Korpa, <?php echo esc_attr( carevna_count_products( $carevna_count ) ); ?>">
 				<?php echo carevna_icon( 'bag', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>

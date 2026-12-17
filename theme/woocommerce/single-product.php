@@ -33,6 +33,7 @@ while ( have_posts() ) :
 		</section>
 
 		<?php get_template_part( 'template-parts/product/guide', null, array( 'product' => $product ) ); ?>
+		<?php carevna_unboxing(); ?>
 		<?php get_template_part( 'template-parts/product/reviews', null, array( 'product' => $product ) ); ?>
 		<?php get_template_part( 'template-parts/product/related', null, array( 'product' => $product ) ); ?>
 

@@ -311,3 +311,73 @@ add_filter(
 	10,
 	2
 );
+
+/**
+ * Kvalitet komada za bedževe i "Kvalitet i sertifikat" (Italija, laboratorije, voda…).
+ * Činjenice upisuje sinhronizacija iz Linea teksta (_carevna_kvalitet), ništa se ne izmišlja.
+ *
+ * @param WC_Product $product Proizvod.
+ * @return array<int, array{0: string, 1: string, 2: string}> [ikonica, kratko, rečenica]
+ */
+function carevna_quality_points( WC_Product $product ): array {
+	$q    = array_map( 'strval', (array) $product->get_meta( '_carevna_kvalitet' ) );
+	$mats = implode( ' ', wc_get_product_terms( $product->get_id(), 'pa_materijal', array( 'fields' => 'names' ) ) );
+	$out  = array();
+	if ( in_array( 'izrada-italija', $q, true ) ) {
+		$out[] = array( 'pin', 'Izrađen u Italiji', 'Dizajniran i ručno izrađen u Italiji, kod italijanskih majstora u regiji Veneto.' );
+	} elseif ( in_array( 'dizajn-italija', $q, true ) ) {
+		$out[] = array( 'pin', 'Dizajniran u Italiji', 'Dizajniran u Italiji, u zlatarskom centru u Napulju.' );
+	}
+	if ( in_array( 'laboratorije', $q, true ) ) {
+		$out[] = array( 'flask', 'Ispitan u 2 laboratorije', 'Ispitan u dve laboratorije, svetski priznatoj stranoj i našoj domaćoj' . ( in_array( 'sertifikat', $q, true ) ? ', sa sertifikatom o bezbednosti' : '' ) . '. Nije štetan za kožu.' );
+	}
+	if ( in_array( 'hipoalergen', $q, true ) ) {
+		$out[] = array( 'shield', 'Hipoalergen', 'Hipoalergen je, pa ga mogu nositi i devojke osetljive kože.' );
+	}
+	if ( in_array( 'voda', $q, true ) ) {
+		$out[] = array( 'drop', 'Otporan na vodu', 'Hirurški čelik je otporan na vodu: sme da se kvasi, ne moraš da ga skidaš kad pereš ruke ili se tuširaš.' );
+	}
+	if ( in_array( 'ne-tamni', $q, true ) ) {
+		$out[] = array( 'sparkle', 'Ne tamni', 'Ne tamni i ne menja boju, sjaj ostaje i posle više meseci nošenja.' );
+	}
+	if ( ! $out && preg_match( '/srebro/iu', $mats ) ) {
+		$out[] = array( 'shield', 'Srebro 925 sa žigom', 'Srebro 925 sa državnim žigom i garancijom autentičnosti.' );
+	}
+	return $out;
+}
+
+/**
+ * "Kako stiže tvoj nakit": Carevna kutijica, kesica, kartica i sertifikat uz svaki komad.
+ * Isto na strani proizvoda i na kategorijama.
+ */
+function carevna_unboxing(): void {
+	?>
+	<section class="unbox" aria-labelledby="unbox-title">
+		<div class="container unbox__inner">
+			<div class="unbox__visual" aria-hidden="true">
+				<div class="unbox__box">
+					<span class="unbox__lid"><?php carevna_logo_svg(); ?></span>
+					<span class="unbox__ribbon"></span>
+				</div>
+				<div class="unbox__cert">
+					<span class="unbox__cert-logo"><?php carevna_logo_svg(); ?></span>
+					<span class="unbox__cert-title">Sertifikat kvaliteta</span>
+					<span class="unbox__cert-line"></span><span class="unbox__cert-line"></span><span class="unbox__cert-line unbox__cert-line--short"></span>
+					<span class="unbox__cert-seal"><?php echo carevna_icon( 'medal', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+				</div>
+			</div>
+			<div class="unbox__text">
+				<p class="script-label">kako stiže tvoj nakit</p>
+				<h2 id="unbox-title" class="unbox__title">Spakovan kao poklon, sa sertifikatom</h2>
+				<ol class="unbox__list">
+					<li><?php echo carevna_icon( 'gift', 20, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><strong>Carevna poklon kutijica</strong>Svaki komad stiže u našoj kutijici sa logom, gratis, spreman za poklon.</span></li>
+					<li><?php echo carevna_icon( 'doc', 20, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><strong>Sertifikat uz sav nakit</strong>Uz svaki komad dobijaš sertifikat kvaliteta, da znaš od čega je napravljen.</span></li>
+					<li><?php echo carevna_icon( 'flask', 20, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><strong>Proveren kvalitet</strong>Kolekcije su ispitane u domaćoj i stranoj laboratoriji i nisu štetne za kožu.</span></li>
+					<li><?php echo carevna_icon( 'cash', 20, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><strong>Plaćaš kad stigne</strong>Paket stiže za <?php echo esc_html( carevna_opt( 'delivery_time' ) ? carevna_opt( 'delivery_time' ) : '2–3 radna dana' ); ?>, plaćaš kuriru. Povrat 14 dana.</span></li>
+				</ol>
+			</div>
+		</div>
+	</section>
+	<?php
+}
+

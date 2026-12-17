@@ -4,10 +4,21 @@
  * kanonski URL-ovi, robots za filtere i pretragu, schema (prodavnica, putanja) i mapa sajta.
  * Opis se uzima iz teksta koji već postoji: kratak opis proizvoda, opis kategorije, izvod objave/strane.
  *
+ * Od dec 2026 je uključen Rank Math (ocena i ključne reči po proizvodu i kategoriji, kao na opremazaauto):
+ * tada naslov, opis, kanonski URL i Open Graph piše Rank Math (naše vrednosti su mu rezerva),
+ * robots pravila ostaju naša, a schema i mapa sajta ostaju iz teme (moduli Schema i Sitemap su u RM-u isključeni).
+ *
  * @package carevna
  */
 
 defined( 'ABSPATH' ) || exit;
+
+/**
+ * Da li Rank Math piše meta tagove.
+ */
+function carevna_rank_math(): bool {
+	return defined( 'RANK_MATH_VERSION' );
+}
 
 /**
  * Opis sajta za početnu (i kad nema ničeg boljeg).
@@ -135,18 +146,73 @@ add_filter(
 	}
 );
 
+/**
+ * Strane koje ne treba u Google: filtrirane liste, pretraga, prazna kategorija, proizvod bez fotke ili stanja, nalog, omiljeno.
+ */
+function carevna_seo_noindex(): bool {
+	$empty_cat = function_exists( 'is_product_category' ) && is_product_category() && 0 === (int) $GLOBALS['wp_query']->found_posts;
+	$weak_prod = function_exists( 'carevna_seo_product_indexable' ) && function_exists( 'is_product' ) && is_product() && ! carevna_seo_product_indexable( wc_get_product( get_queried_object_id() ) );
+	return is_search() || is_404() || $empty_cat || $weak_prod || carevna_seo_is_filtered() || ( function_exists( 'is_account_page' ) && is_account_page() ) || is_page( 'omiljeno' );
+}
+
 // Filtrirane liste i pretraga: ne indeksirati (linkovi se i dalje prate).
 add_filter(
 	'wp_robots',
 	static function ( $robots ) {
-		$empty_cat = function_exists( 'is_product_category' ) && is_product_category() && 0 === (int) $GLOBALS['wp_query']->found_posts;
-		$weak_prod = function_exists( 'carevna_seo_product_indexable' ) && function_exists( 'is_product' ) && is_product() && ! carevna_seo_product_indexable( wc_get_product( get_queried_object_id() ) );
-		if ( is_search() || is_404() || $empty_cat || $weak_prod || carevna_seo_is_filtered() || ( function_exists( 'is_account_page' ) && is_account_page() ) || is_page( 'omiljeno' ) ) {
+		if ( carevna_seo_noindex() ) {
 			$robots['noindex'] = true;
 			$robots['follow']  = true;
 			unset( $robots['max-image-preview'] );
 		}
 		return $robots;
+	}
+);
+
+// Isto pravilo kad robots piše Rank Math.
+add_filter(
+	'rank_math/frontend/robots',
+	static function ( $robots ) {
+		if ( carevna_seo_noindex() ) {
+			$robots['index']  = 'noindex';
+			$robots['follow'] = 'follow';
+			unset( $robots['max-image-preview'], $robots['max-snippet'], $robots['max-video-preview'] );
+		}
+		return $robots;
+	}
+);
+
+// Rank Math: ako strana nema svoj opis u RM-u, ide naš (kratak opis + pouzeće, opis kategorije…).
+add_filter(
+	'rank_math/frontend/description',
+	static function ( $desc ) {
+		$id     = get_queried_object_id();
+		$custom = '';
+		if ( is_singular() ) {
+			$custom = (string) get_post_meta( $id, 'rank_math_description', true );
+		} elseif ( is_category() || is_tag() || is_tax() ) {
+			$custom = (string) get_term_meta( $id, 'rank_math_description', true );
+		}
+		if ( '' !== trim( $custom ) || is_front_page() && '' !== trim( (string) $desc ) ) {
+			return $desc;
+		}
+		return carevna_seo_context()[0];
+	}
+);
+
+// Rank Math: naslov kategorije iz našeg polja kad u RM-u nije upisan.
+add_filter(
+	'rank_math/frontend/title',
+	static function ( $title ) {
+		if ( function_exists( 'is_product_category' ) && is_product_category() && ! is_paged() ) {
+			$id = get_queried_object_id();
+			if ( '' === (string) get_term_meta( $id, 'rank_math_title', true ) ) {
+				$seo = (string) get_term_meta( $id, 'carevna_seo_title', true );
+				if ( '' !== $seo ) {
+					return $seo . ' – ' . get_bloginfo( 'name' );
+				}
+			}
+		}
+		return $title;
 	}
 );
 
@@ -158,7 +224,9 @@ add_action(
 		}
 		list( $desc, $image, $type, $url ) = carevna_seo_context();
 		$title = wp_get_document_title();
+		$rm    = carevna_rank_math();
 
+		if ( ! $rm ) :
 		printf( '<meta name="description" content="%s">' . "\n", esc_attr( $desc ) );
 
 		// Kanonski URL za liste (WordPress ga sam dodaje samo za pojedinačne strane).
@@ -193,6 +261,7 @@ add_action(
 			printf( '<meta property="article:published_time" content="%s">' . "\n", esc_attr( (string) get_the_date( 'c', get_queried_object_id() ) ) );
 		}
 		echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
+		endif; // Bez Rank Math-a.
 
 		// Schema: prodavnica i sajt (početna), putanja (ostale strane).
 		$schema = array();

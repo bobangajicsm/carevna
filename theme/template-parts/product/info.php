@@ -20,6 +20,7 @@ $var_id    = $variation && isset( $map[ $selected ] ) ? $map[ $selected ]['id'] 
 $is_ring   = $variation && 'pa_velicina' === $variation['taxonomy'];
 $in_stock  = $product->is_in_stock();
 $delivery  = carevna_opt( 'delivery_time' );
+$quality   = function_exists( 'carevna_quality_points' ) ? carevna_quality_points( $product ) : array();
 
 $accordion = array(
 	'opis'    => array( 'Opis', '' ),
@@ -37,6 +38,13 @@ $accordion = array(
 		<h1 class="pdp-info__title"><?php the_title(); ?></h1>
 		<?php if ( $material ) : ?>
 			<p class="pdp-info__material"><?php echo esc_html( $material ); ?></p>
+		<?php endif; ?>
+		<?php if ( $quality ) : ?>
+			<ul class="pdp-quality" aria-label="Kvalitet">
+				<?php foreach ( $quality as $point ) : ?>
+					<li><?php echo carevna_icon( $point[0], 15, array( 'stroke' => 'var(--c-accent)' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php echo esc_html( $point[1] ); ?></li>
+				<?php endforeach; ?>
+			</ul>
 		<?php endif; ?>
 		<a class="pdp-info__reviews" href="#recenzije"><?php echo esc_html( carevna_review_summary( $product ) ); ?></a>
 		<div class="pdp-info__price-row">
@@ -125,6 +133,15 @@ $accordion = array(
 			</div>
 		</details>
 		<details class="accordion__item">
+			<summary class="accordion__head">Kvalitet i sertifikat<?php echo carevna_icon( 'right', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></summary>
+			<div class="accordion__body">
+				<?php foreach ( $quality as $point ) : ?>
+					<p><strong><?php echo esc_html( $point[1] ); ?>.</strong> <?php echo esc_html( $point[2] ); ?></p>
+				<?php endforeach; ?>
+				<p><strong>Sertifikat uz svaki komad.</strong> Nakit stiže u Carevna poklon kutijici, sa sertifikatom kvaliteta.</p>
+			</div>
+		</details>
+		<details class="accordion__item">
 			<summary class="accordion__head">Specifikacije<?php echo carevna_icon( 'right', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></summary>
 			<div class="accordion__body">
 				<?php foreach ( carevna_spec_lines( $product ) as $line ) : ?>
@@ -148,7 +165,11 @@ $accordion = array(
 		<details class="accordion__item">
 			<summary class="accordion__head">Nega nakita<?php echo carevna_icon( 'right', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></summary>
 			<div class="accordion__body">
-				<p>Skini nakit pre tuširanja, bazena i parfema i čuvaj ga u kutijici da se ne ogrebe. Srebro koje potamni prebriši mekom krpicom.</p>
+				<?php if ( in_array( 'voda', array_map( 'strval', (array) $product->get_meta( '_carevna_kvalitet' ) ), true ) ) : ?>
+					<p>Hirurški čelik sme da se kvasi i ne tamni. Posle mora ili bazena samo ga isperi čistom vodom i obriši, a čuvaj ga u kutijici da se ne ogrebe.</p>
+				<?php else : ?>
+					<p>Skini nakit pre tuširanja, bazena i parfema i čuvaj ga u kutijici da se ne ogrebe. Srebro koje potamni prebriši mekom krpicom.</p>
+				<?php endif; ?>
 			</div>
 		</details>
 	</div>

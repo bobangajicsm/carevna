@@ -36,7 +36,7 @@ if ( is_search() ) {
 }
 $carevna_active  = carevna_active_filter_count();
 
-// Landing strana (glavne ključne reči): hero i izbor gore, H1 u heru, lista proizvoda ispod sa svojim h2.
+// Landing strana (glavne ključne reči): hero gore (H1), odmah svi proizvodi sa svojim h2, pa najprodavanije i izbor po prilici ispod.
 $carevna_landing = $carevna_term && function_exists( 'carevna_is_landing' ) && carevna_is_landing();
 $carevna_lp_cfg  = $carevna_landing ? carevna_landing_config( $carevna_term ) : array();
 $carevna_lp      = $carevna_landing ? carevna_landing_products( $carevna_term ) : array();
@@ -54,7 +54,7 @@ $carevna_lp_args = array(
 
 	<?php
 	if ( $carevna_landing ) {
-		get_template_part( 'template-parts/landing-top', null, $carevna_lp_args );
+		get_template_part( 'template-parts/landing-top', null, array( 'part' => 'hero' ) + $carevna_lp_args );
 	}
 	?>
 
@@ -156,7 +156,14 @@ $carevna_lp_args = array(
 
 	<?php
 	if ( $carevna_landing ) {
+		get_template_part( 'template-parts/landing-top', null, array( 'part' => 'extras' ) + $carevna_lp_args );
 		get_template_part( 'template-parts/landing-bottom', null, $carevna_lp_args );
+	}
+	?>
+
+	<?php
+	if ( $carevna_term && ! is_paged() && function_exists( 'carevna_unboxing' ) ) {
+		carevna_unboxing();
 	}
 	?>
 

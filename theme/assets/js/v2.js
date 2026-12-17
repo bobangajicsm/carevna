@@ -50,10 +50,11 @@
 		media.addEventListener('mouseleave', function () { video.pause(); });
 	});
 
-	/* Tačkice i video na telefonu: prati koja je fotka na ekranu. */
+	/* Trakice i video na telefonu: prati koja je fotka na ekranu. */
 	$$('.product-card__slides').forEach(function (slides) {
 		var dots = $$('.product-card__dots i', slides.parentNode);
 		var video = slides.querySelector('video');
+		var videoIndex = video ? $$('.product-card__slide', slides).indexOf(video.closest('.product-card__slide')) : -1;
 		var ticking = false;
 		slides.addEventListener('scroll', function () {
 			if (ticking) { return; }
@@ -63,11 +64,37 @@
 				var index = Math.round(slides.scrollLeft / Math.max(1, slides.clientWidth));
 				dots.forEach(function (d, i) { d.classList.toggle('is-on', i === index); });
 				if (video) {
-					if (index === 1) { var p = video.play(); if (p && p.catch) { p.catch(function () {}); } } else { video.pause(); }
+					if (index === videoIndex) { var p = video.play(); if (p && p.catch) { p.catch(function () {}); } } else { video.pause(); }
 				}
 			});
 		}, { passive: true });
 	});
+
+	/*
+	 * Mali preview na telefonu: kad kartica sa više fotki prvi put uđe u ekran, druga fotka
+	 * malo proviri sa desne strane i vrati se, da se vidi da ima još fotki (jednom po kartici).
+	 */
+	var touch = window.matchMedia && window.matchMedia('(max-width: 959px)').matches;
+	var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	if (touch && !calm && 'IntersectionObserver' in window) {
+		var peeked = 0;
+		var peekObserver = new IntersectionObserver(function (entries) {
+			entries.forEach(function (entry) {
+				if (!entry.isIntersecting) { return; }
+				var slides = entry.target;
+				peekObserver.unobserve(slides);
+				if (slides.scrollLeft > 0) { return; }
+				var delay = 350 + (peeked++ % 2) * 180;
+				setTimeout(function () {
+					slides.classList.add('is-peek');
+					setTimeout(function () { slides.classList.remove('is-peek'); }, 700);
+				}, delay);
+			});
+		}, { threshold: 0.85 });
+		$$('.product-card__slides').forEach(function (slides) {
+			if ($$('.product-card__slide', slides).length > 1) { peekObserver.observe(slides); }
+		});
+	}
 
 	/* Red kategorija: strelice pomeraju red, a gase se na krajevima. */
 	$$('.js-row').forEach(function (row) {

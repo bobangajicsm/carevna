@@ -1,10 +1,12 @@
 <?php
 /**
- * Landing strana, gornji deo: hero, srodne strane, (pokloni: budžet), najprodavanije, izbor po nameni.
+ * Landing strana. part=hero (gore): hero i srodne strane, odmah posle njih idu svi proizvodi.
+ * part=extras (posle liste proizvoda): (pokloni: budžet), najprodavanije, izbor po nameni.
+ * Glavni proizvodi su gore, a dodatne opcije ispod (dec 2026).
  *
  * @package carevna
  *
- * @var array $args ['term' => WP_Term, 'config' => array, 'products' => array, 'title' => string, 'intro' => string, 'total' => int]
+ * @var array $args ['term' => WP_Term, 'config' => array, 'products' => array, 'title' => string, 'intro' => string, 'total' => int, 'part' => 'hero'|'extras']
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -15,6 +17,9 @@ $carevna_products = $args['products'];
 $carevna_is_gift  = 'gift' === ( $carevna_config['type'] ?? 'shop' );
 $carevna_url      = get_term_link( $carevna_term );
 $carevna_total    = (int) $args['total'];
+$carevna_part     = $args['part'] ?? 'hero';
+
+if ( 'hero' === $carevna_part ) :
 
 // Hero slika: slika kategorije iz podešavanja, ili kolaž od tri najprodavanija.
 $carevna_hero_img = 0;
@@ -78,6 +83,14 @@ if ( ! $carevna_hero_img ) {
 		<?php endforeach; ?>
 	</div>
 </div>
+
+<?php
+endif; // hero
+
+if ( 'extras' !== $carevna_part ) {
+	return;
+}
+?>
 
 <?php if ( $carevna_is_gift && ! empty( $carevna_config['budgets'] ) && ! is_wp_error( $carevna_url ) ) : ?>
 	<section class="lp-section lp-budget" id="budzet">

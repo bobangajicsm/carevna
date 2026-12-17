@@ -412,6 +412,12 @@ function carevna_linea_upsert( array $item, int $product_id, array $state ): arr
 			$product->update_meta_data( '_carevna_izvor_oznake', carevna_linea_tags( $item ) );
 			$stats[] = 'oznake';
 		}
+		// Kvalitet (Italija, laboratorije, voda…) i za ručno prepravljene opise, za bedževe na strani proizvoda.
+		$kvalitet = carevna_opis_quality( carevna_opis_brand( $item ), wp_strip_all_tags( (string) ( $item['description'] ?? '' ) . ' ' . (string) ( $item['short_description'] ?? '' ) ), (array) $map['materials'] );
+		if ( (array) $product->get_meta( '_carevna_kvalitet' ) !== $kvalitet ) {
+			$product->update_meta_data( '_carevna_kvalitet', $kvalitet );
+			$stats[] = 'kvalitet';
+		}
 		$stil = carevna_linea_stil( $item );
 		if ( (array) $product->get_meta( '_carevna_stil' ) !== $stil ) {
 			$product->update_meta_data( '_carevna_stil', $stil );
