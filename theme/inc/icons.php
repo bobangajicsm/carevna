@@ -19,6 +19,7 @@ function carevna_icon( string $name, int $size = 18, array $attr = array() ): st
 		'search'   => '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
 		'chat'     => '<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/>',
 		'heart'    => '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+		'crown'    => '<path d="M4.5 17.5L3.2 8.2l4.9 3.9L12 5.2l3.9 6.9 4.9-3.9-1.3 9.3z"/><path d="M5 20.5h14"/><circle cx="12" cy="3.6" r=".9"/><circle cx="2.9" cy="6.8" r=".8"/><circle cx="21.1" cy="6.8" r=".8"/>',
 		'bag'      => '<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
 		'menu'     => '<path d="M4 7h16M4 12h16M4 17h10"/>',
 		'close'    => '<path d="M6 6l12 12M18 6L6 18"/>',

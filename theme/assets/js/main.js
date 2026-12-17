@@ -396,6 +396,7 @@
 				var newGrid = gridBefore(doc, doc.querySelector('.pager'));
 				if (grid && newGrid) { Array.prototype.slice.call(newGrid.children).forEach(function (li) { if (li.tagName === 'LI') { grid.appendChild(li); } }); }
 				paintWish(grid);
+				document.dispatchEvent(new CustomEvent('carevna:cards', { detail: { root: grid } }));
 				var oldPager = more.closest('.pager');
 				var newPager = $('.pager', doc);
 				if (oldPager && newPager) {

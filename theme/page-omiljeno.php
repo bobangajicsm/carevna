@@ -24,7 +24,7 @@ get_header();
 		<ul class="product-grid products js-wish-grid" aria-live="polite"></ul>
 
 		<div class="wish-empty js-wish-empty" hidden>
-			<?php echo carevna_icon( 'heart', 32 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+			<?php echo carevna_icon( 'crown', 32 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 			<p class="wish-empty__title">Još nemaš omiljene komade</p>
 			<p class="wish-empty__text">Klikni srce na proizvodu i sačuvaćemo ga ovde, da ga lako nađeš kad odlučiš.</p>
 			<a class="btn btn--dark" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>">Pogledaj nakit</a>

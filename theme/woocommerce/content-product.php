@@ -44,10 +44,19 @@ $carevna_alt      = $carevna_video || $carevna_hover;
 				</a>
 			<?php endif; ?>
 		</div>
-		<?php if ( $carevna_badge ) : ?>
-			<span class="product-card__badge"><?php echo esc_html( $carevna_badge ); ?></span>
-		<?php elseif ( $product->is_on_sale() ) : ?>
-			<span class="product-card__badge product-card__badge--sale">Akcija</span>
+		<?php
+		// Akcija: procenat popusta gore levo (kod varijanti najveći), pa bedž (Najprodavanije) ispod njega.
+		$carevna_off = $product->is_on_sale() && function_exists( 'carevna_sale_percent' ) ? carevna_sale_percent( $product ) : 0;
+		?>
+		<?php if ( $carevna_off || $carevna_badge || $product->is_on_sale() ) : ?>
+			<span class="product-card__badges">
+				<?php if ( $product->is_on_sale() ) : ?>
+					<span class="product-card__badge product-card__badge--sale"><?php echo esc_html( $carevna_off ? '−' . $carevna_off . '%' : 'Akcija' ); ?></span>
+				<?php endif; ?>
+				<?php if ( $carevna_badge ) : ?>
+					<span class="product-card__badge"><?php echo esc_html( $carevna_badge ); ?></span>
+				<?php endif; ?>
+			</span>
 		<?php endif; ?>
 		<?php if ( $carevna_video ) : ?>
 			<span class="product-card__tag" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z" fill="currentColor"/></svg>Video</span>
@@ -56,7 +65,7 @@ $carevna_alt      = $carevna_video || $carevna_hover;
 			<span class="product-card__dots" aria-hidden="true"><i class="is-on"></i><i></i><?php echo ( $carevna_video && $carevna_hover ) ? '<i></i>' : ''; ?></span>
 		<?php endif; ?>
 		<button type="button" class="wish-btn js-wish" data-product="<?php echo esc_attr( $product->get_id() ); ?>" aria-pressed="false" aria-label="<?php echo esc_attr( 'Dodaj u omiljeno: ' . $carevna_name ); ?>">
-			<?php echo carevna_icon( 'heart', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+			<?php echo carevna_icon( 'crown', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 		</button>
 		<?php if ( $carevna_quick ) : ?>
 			<button type="button" class="product-card__add js-card-add" data-product="<?php echo esc_attr( $product->get_id() ); ?>" data-name="<?php echo esc_attr( $carevna_name ); ?>" data-price="<?php echo esc_attr( wc_get_price_to_display( $product ) ); ?>">Dodaj u korpu</button>

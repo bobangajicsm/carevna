@@ -103,7 +103,7 @@ $accordion = array(
 			<a class="btn btn--outline pdp-actions__added js-added" href="<?php echo esc_url( wc_get_cart_url() ); ?>" hidden>
 				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Dodato · Pogledaj korpu
 			</a>
-			<button type="button" class="pdp-actions__wish wish-btn js-wish hide-mobile" data-product="<?php echo esc_attr( $product->get_id() ); ?>" aria-pressed="false" aria-label="Dodaj u omiljeno"><?php echo carevna_icon( 'heart', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
+			<button type="button" class="pdp-actions__wish wish-btn js-wish hide-mobile" data-product="<?php echo esc_attr( $product->get_id() ); ?>" aria-pressed="false" aria-label="Dodaj u omiljeno"><?php echo carevna_icon( 'crown', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
 		</div>
 		<p class="pdp-form__error js-add-error" role="alert" hidden></p>
 	</form>

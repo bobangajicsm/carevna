@@ -381,3 +381,15 @@ function carevna_unboxing(): void {
 	<?php
 }
 
+/**
+ * Fotka čestitki koje idu uz poklon (medij sa nazivom "carevna-cestitke"), 0 ako nije postavljena.
+ */
+function carevna_cards_image_id(): int {
+	static $id = null;
+	if ( null === $id ) {
+		$posts = get_posts( array( 'post_type' => 'attachment', 'name' => 'carevna-cestitke', 'posts_per_page' => 1, 'fields' => 'ids', 'post_status' => 'inherit' ) );
+		$id    = $posts ? (int) $posts[0] : 0;
+	}
+	return $id;
+}
+

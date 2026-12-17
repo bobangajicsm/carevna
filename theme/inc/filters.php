@@ -296,6 +296,10 @@ function carevna_filter_tip(): string {
  * Trenutna kategorija nije vrsta nakita (npr. Modni nakit, Srebrni nakit, Pokloni), pa ima smisla birati vrstu.
  */
 function carevna_listing_is_mixed(): bool {
+	// Svi proizvodi (prodavnica) imaju sve vrste, pa i tu može da se bira vrsta nakita.
+	if ( function_exists( 'is_shop' ) && is_shop() && ! is_search() ) {
+		return true;
+	}
 	if ( ! is_product_category() ) {
 		return false;
 	}

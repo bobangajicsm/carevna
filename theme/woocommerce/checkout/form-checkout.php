@@ -101,16 +101,29 @@ $carevna_privacy = (int) get_option( 'wp_page_for_privacy_policy' );
 
 			<fieldset class="co-set co-gift">
 				<legend class="co-set__legend">4. Poklon</legend>
-				<label class="co-check" for="carevna_gift">
-					<input type="checkbox" id="carevna_gift" name="carevna_gift" value="1" class="js-gift-toggle" aria-controls="co-gift-body" aria-expanded="false">
-					<span>Šaljem kao poklon, napiši poruku<span class="hide-mobile"> na kartici</span></span>
-				</label>
-				<div class="co-gift__body" id="co-gift-body" hidden>
-					<p class="form-row">
-						<label for="carevna_gift_message">Poruka na kartici <span class="label-hint">(do 200 karaktera)</span></label>
-						<textarea class="input-text" id="carevna_gift_message" name="carevna_gift_message" rows="3" maxlength="200" placeholder="Srećan rođendan, nosi je svaki dan!"></textarea>
-					</p>
-					<p class="co-note">Ako šalješ direktno njoj, upiši njenu adresu iznad.<span class="hide-mobile"> Kutijica i kartica su gratis.</span></p>
+				<div class="co-gift__card">
+					<label class="co-gift__head" for="carevna_gift">
+						<input type="checkbox" id="carevna_gift" name="carevna_gift" value="1" class="js-gift-toggle" aria-controls="co-gift-body" aria-expanded="false">
+						<span class="co-gift__text">
+							<strong>Šaljem kao poklon</strong>
+							<span>Kutijica i čestitka sa tvojom porukom, gratis</span>
+						</span>
+						<?php
+						$carevna_cards = function_exists( 'carevna_cards_image_id' ) ? carevna_cards_image_id() : 0;
+						if ( $carevna_cards ) {
+							echo wp_get_attachment_image( $carevna_cards, 'thumbnail', false, array( 'class' => 'co-gift__img', 'alt' => 'Carevna čestitke uz poklon', 'loading' => 'lazy' ) );
+						} else {
+							echo '<span class="co-gift__icon">' . carevna_icon( 'gift', 24, array( 'stroke' => 'var(--c-accent)' ) ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput
+						}
+						?>
+					</label>
+					<div class="co-gift__body" id="co-gift-body" hidden>
+						<p class="form-row">
+							<label for="carevna_gift_message">Poruka na čestitki <span class="label-hint">(do 200 karaktera)</span></label>
+							<textarea class="input-text" id="carevna_gift_message" name="carevna_gift_message" rows="3" maxlength="200" placeholder="Srećan rođendan, nosi je svaki dan!"></textarea>
+						</p>
+						<p class="co-note">Ako šalješ direktno njoj, upiši njenu adresu iznad.</p>
+					</div>
 				</div>
 			</fieldset>
 

@@ -200,3 +200,27 @@ add_filter(
 	3
 );
 
+/**
+ * Popust u procentima (zaokruženo), za bedž na kartici. Kod varijanti najveći popust.
+ *
+ * @param WC_Product $product Proizvod.
+ */
+function carevna_sale_percent( WC_Product $product ): int {
+	$best  = 0;
+	$pairs = array();
+	if ( $product->is_type( 'variable' ) ) {
+		$prices = $product->get_variation_prices( true );
+		foreach ( (array) ( $prices['regular_price'] ?? array() ) as $id => $regular ) {
+			$pairs[] = array( (float) $regular, (float) ( $prices['sale_price'][ $id ] ?? $regular ) );
+		}
+	} else {
+		$pairs[] = array( (float) $product->get_regular_price(), (float) $product->get_sale_price() );
+	}
+	foreach ( $pairs as $pair ) {
+		if ( $pair[0] > 0 && $pair[1] > 0 && $pair[1] < $pair[0] ) {
+			$best = max( $best, (int) round( 100 - $pair[1] / $pair[0] * 100 ) );
+		}
+	}
+	return $best;
+}
+

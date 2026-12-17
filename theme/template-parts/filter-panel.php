@@ -41,6 +41,21 @@ $carevna_options = apply_filters( 'woocommerce_catalog_orderby', array() );
 				</fieldset>
 			<?php endforeach; ?>
 
+			<?php $carevna_types = function_exists( 'carevna_listing_types' ) ? carevna_listing_types() : array(); ?>
+			<?php if ( $carevna_types ) : ?>
+				<fieldset class="filter-group">
+					<legend class="filter-group__title">Vrsta nakita</legend>
+					<div class="filter-group__options filter-group__options--chips-only">
+						<?php foreach ( array( '' => 'Sve' ) + $carevna_types as $carevna_value => $carevna_label ) : ?>
+							<label class="check check--radio" for="tip-<?php echo esc_attr( $carevna_value ? $carevna_value : 'sve' ); ?>">
+								<input id="tip-<?php echo esc_attr( $carevna_value ? $carevna_value : 'sve' ); ?>" type="radio" name="tip" value="<?php echo esc_attr( $carevna_value ); ?>" <?php checked( carevna_filter_tip(), $carevna_value ); ?>>
+								<span><?php echo esc_html( $carevna_label ); ?></span>
+							</label>
+						<?php endforeach; ?>
+					</div>
+				</fieldset>
+			<?php endif; ?>
+
 			<?php if ( carevna_context_has_men() ) : ?>
 				<fieldset class="filter-group">
 					<legend class="filter-group__title">Za koga</legend>

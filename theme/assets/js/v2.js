@@ -42,59 +42,58 @@
 			.catch(function () { window.location = card.querySelector('a').href; });
 	});
 
-	/* Video: na desktopu kreće na hover, na telefonu kad se prevuče na njega. */
-	$$('.product-card__media.has-video').forEach(function (media) {
-		var video = media.querySelector('video');
-		if (!video) { return; }
-		media.addEventListener('mouseenter', function () { var p = video.play(); if (p && p.catch) { p.catch(function () {}); } });
-		media.addEventListener('mouseleave', function () { video.pause(); });
-	});
-
-	/* Trakice i video na telefonu: prati koja je fotka na ekranu. */
-	$$('.product-card__slides').forEach(function (slides) {
-		var dots = $$('.product-card__dots i', slides.parentNode);
-		var video = slides.querySelector('video');
-		var videoIndex = video ? $$('.product-card__slide', slides).indexOf(video.closest('.product-card__slide')) : -1;
-		var ticking = false;
-		slides.addEventListener('scroll', function () {
-			if (ticking) { return; }
-			ticking = true;
-			window.requestAnimationFrame(function () {
-				ticking = false;
-				var index = Math.round(slides.scrollLeft / Math.max(1, slides.clientWidth));
-				dots.forEach(function (d, i) { d.classList.toggle('is-on', i === index); });
-				if (video) {
-					if (index === videoIndex) { var p = video.play(); if (p && p.catch) { p.catch(function () {}); } } else { video.pause(); }
-				}
-			});
-		}, { passive: true });
-	});
-
 	/*
-	 * Mali preview na telefonu: kad kartica sa više fotki prvi put uđe u ekran, druga fotka
-	 * malo proviri sa desne strane i vrati se, da se vidi da ima još fotki (jednom po kartici).
+	 * Kartice: video na hover, trakice i video pri prevlačenju, mali preview druge fotke.
+	 * Pokreće se za kartice na strani i ponovo za one koje doda "Učitaj još" (događaj carevna:cards).
 	 */
 	var touch = window.matchMedia && window.matchMedia('(max-width: 959px)').matches;
 	var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	if (touch && !calm && 'IntersectionObserver' in window) {
-		var peeked = 0;
-		var peekObserver = new IntersectionObserver(function (entries) {
-			entries.forEach(function (entry) {
-				if (!entry.isIntersecting) { return; }
-				var slides = entry.target;
-				peekObserver.unobserve(slides);
-				if (slides.scrollLeft > 0) { return; }
-				var delay = 350 + (peeked++ % 2) * 180;
-				setTimeout(function () {
-					slides.classList.add('is-peek');
-					setTimeout(function () { slides.classList.remove('is-peek'); }, 700);
-				}, delay);
-			});
-		}, { threshold: 0.85 });
-		$$('.product-card__slides').forEach(function (slides) {
-			if ($$('.product-card__slide', slides).length > 1) { peekObserver.observe(slides); }
+	var peeked = 0;
+	var peekObserver = (touch && !calm && 'IntersectionObserver' in window) ? new IntersectionObserver(function (entries) {
+		entries.forEach(function (entry) {
+			if (!entry.isIntersecting) { return; }
+			var slides = entry.target;
+			peekObserver.unobserve(slides);
+			if (slides.scrollLeft > 0) { return; }
+			var delay = 350 + (peeked++ % 2) * 180;
+			setTimeout(function () {
+				slides.classList.add('is-peek');
+				setTimeout(function () { slides.classList.remove('is-peek'); }, 700);
+			}, delay);
+		});
+	}, { threshold: 0.85 }) : null;
+
+	function initCards(root) {
+		$$('.product-card__media', root).forEach(function (media) {
+			if (media.dataset.cvInit) { return; }
+			media.dataset.cvInit = '1';
+			var slides = media.querySelector('.product-card__slides');
+			var video = media.querySelector('video');
+			if (video) {
+				media.addEventListener('mouseenter', function () { var p = video.play(); if (p && p.catch) { p.catch(function () {}); } });
+				media.addEventListener('mouseleave', function () { video.pause(); });
+			}
+			if (!slides) { return; }
+			var dots = $$('.product-card__dots i', media);
+			var videoIndex = video ? $$('.product-card__slide', slides).indexOf(video.closest('.product-card__slide')) : -1;
+			var ticking = false;
+			slides.addEventListener('scroll', function () {
+				if (ticking) { return; }
+				ticking = true;
+				window.requestAnimationFrame(function () {
+					ticking = false;
+					var index = Math.round(slides.scrollLeft / Math.max(1, slides.clientWidth));
+					dots.forEach(function (d, i) { d.classList.toggle('is-on', i === index); });
+					if (video) {
+						if (index === videoIndex) { var p = video.play(); if (p && p.catch) { p.catch(function () {}); } } else { video.pause(); }
+					}
+				});
+			}, { passive: true });
+			if (peekObserver && $$('.product-card__slide', slides).length > 1) { peekObserver.observe(slides); }
 		});
 	}
+	initCards(document);
+	document.addEventListener('carevna:cards', function (e) { initCards((e.detail && e.detail.root) || document); });
 
 	/* Red kategorija: strelice pomeraju red, a gase se na krajevima. */
 	$$('.js-row').forEach(function (row) {
