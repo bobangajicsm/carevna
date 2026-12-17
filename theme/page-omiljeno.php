@@ -1,6 +1,6 @@
 <?php
 /**
- * Omiljeno: komadi sačuvani srcem (čuvaju se u pregledaču, bez naloga).
+ * Omiljeno: komadi sačuvani krunicom (čuvaju se u pregledaču, bez naloga).
  *
  * @package carevna
  */
@@ -20,13 +20,13 @@ get_header();
 	</div>
 
 	<section class="container wish-page__body">
-		<p class="wish-page__note">Sačuvano na ovom uređaju. Klikni srce na komadu da ga skloniš sa liste.</p>
+		<p class="wish-page__note">Sačuvano na ovom uređaju. Klikni krunicu na komadu da ga skloniš sa liste.</p>
 		<ul class="product-grid products js-wish-grid" aria-live="polite"></ul>
 
 		<div class="wish-empty js-wish-empty" hidden>
 			<?php echo carevna_icon( 'crown', 32 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 			<p class="wish-empty__title">Još nemaš omiljene komade</p>
-			<p class="wish-empty__text">Klikni srce na proizvodu i sačuvaćemo ga ovde, da ga lako nađeš kad odlučiš.</p>
+			<p class="wish-empty__text">Klikni krunicu na proizvodu i sačuvaćemo ga ovde, da ga lako nađeš kad odlučiš.</p>
 			<a class="btn btn--dark" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>">Pogledaj nakit</a>
 		</div>
 	</section>

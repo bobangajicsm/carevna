@@ -94,6 +94,19 @@
 	}
 	initCards(document);
 	document.addEventListener('carevna:cards', function (e) { initCards((e.detail && e.detail.root) || document); });
+	// Kartice koje stignu kasnije (Omiljeno, Učitaj još, bilo šta što ubaci JS): pokreni ih čim se pojave.
+	if ('MutationObserver' in window) {
+		var cardTimer = 0;
+		new MutationObserver(function (list) {
+			for (var i = 0; i < list.length; i++) {
+				if (list[i].addedNodes.length) {
+					clearTimeout(cardTimer);
+					cardTimer = setTimeout(function () { initCards(document); }, 50);
+					return;
+				}
+			}
+		}).observe(document.body, { childList: true, subtree: true });
+	}
 
 	/* Red kategorija: strelice pomeraju red, a gase se na krajevima. */
 	$$('.js-row').forEach(function (row) {
