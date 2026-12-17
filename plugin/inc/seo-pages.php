@@ -371,3 +371,167 @@ function carevna_seo_menu_links() {
 		);
 	}
 }
+
+/* ---------- Rank Math (dec 2026): ključne reči, naslovi i opisi za ocenu, kao na opremazaauto ---------- */
+
+const CAREVNA_RM_V = 1;
+
+/**
+ * Meta opis za proizvod: naziv, pa naš kratak opis, pa pouzeće (do ~158 znakova).
+ *
+ * @param WC_Product $product Proizvod.
+ */
+function carevna_rm_product_description( WC_Product $product ): string {
+	$name  = trim( $product->get_name() );
+	$tail  = ' Plaćanje pouzećem, poklon kutijica gratis.';
+	$short = trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $product->get_short_description() ? $product->get_short_description() : $product->get_description() ) ) );
+	$short = preg_replace( '/^' . preg_quote( $name, '/' ) . '\s*[–-]\s*/u', '', $short );
+	$room  = 158 - mb_strlen( $name ) - 2 - mb_strlen( $tail );
+	if ( mb_strlen( $short ) > $room ) {
+		$cut   = mb_substr( $short, 0, max( 0, $room ) );
+		$pos   = mb_strrpos( $cut, ' ' );
+		$short = rtrim( false !== $pos ? mb_substr( $cut, 0, $pos ) : $cut, ' ,.;:' ) . '.';
+	}
+	if ( '' !== $short ) {
+		$short = mb_strtolower( mb_substr( $short, 0, 1 ) ) . mb_substr( $short, 1 );
+	}
+	return trim( $name . ( '' !== $short ? ': ' . $short : '.' ) . $tail );
+}
+
+/**
+ * Popuni Rank Math polja proizvoda koja su prazna (ručno upisano se ne dira) i alt tekst slika bez njega.
+ *
+ * @param int $product_id Proizvod.
+ */
+function carevna_rm_fill_product( int $product_id ): void {
+	$product = wc_get_product( $product_id );
+	if ( ! $product || $product->get_parent_id() ) {
+		return;
+	}
+	$name = trim( $product->get_name() );
+	if ( '' === $name ) {
+		return;
+	}
+	if ( '' === (string) get_post_meta( $product_id, 'rank_math_focus_keyword', true ) ) {
+		update_post_meta( $product_id, 'rank_math_focus_keyword', mb_strtolower( $name ) );
+	}
+	if ( '' === (string) get_post_meta( $product_id, 'rank_math_description', true ) ) {
+		update_post_meta( $product_id, 'rank_math_description', carevna_rm_product_description( $product ) );
+	}
+	foreach ( array_merge( array( (int) $product->get_image_id() ), array_map( 'intval', $product->get_gallery_image_ids() ) ) as $i => $image_id ) {
+		if ( $image_id && '' === trim( (string) get_post_meta( $image_id, '_wp_attachment_image_alt', true ) ) ) {
+			update_post_meta( $image_id, '_wp_attachment_image_alt', $i ? $name . ' ' . ( $i + 1 ) : $name );
+		}
+	}
+}
+
+/**
+ * Kategorije: ključna reč iz H1, naslov i opis iz naših polja (ako u RM-u nisu upisani).
+ */
+function carevna_rm_fill_terms(): void {
+	foreach ( get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) ) as $term ) {
+		$h1 = trim( (string) get_term_meta( $term->term_id, 'carevna_h1', true ) );
+		if ( '' === (string) get_term_meta( $term->term_id, 'rank_math_focus_keyword', true ) ) {
+			update_term_meta( $term->term_id, 'rank_math_focus_keyword', mb_strtolower( '' !== $h1 ? $h1 : $term->name ) );
+		}
+		$seo = trim( (string) get_term_meta( $term->term_id, 'carevna_seo_title', true ) );
+		if ( '' !== $seo && '' === (string) get_term_meta( $term->term_id, 'rank_math_title', true ) ) {
+			update_term_meta( $term->term_id, 'rank_math_title', $seo . ' %sep% %sitename%' );
+		}
+		$meta = trim( (string) get_term_meta( $term->term_id, 'carevna_meta', true ) );
+		if ( '' !== $meta && '' === (string) get_term_meta( $term->term_id, 'rank_math_description', true ) ) {
+			update_term_meta( $term->term_id, 'rank_math_description', $meta );
+		}
+	}
+	// Početna: isti naslov i opis kao pre Rank Math-a.
+	$front = (int) get_option( 'page_on_front' );
+	if ( $front ) {
+		if ( '' === (string) get_post_meta( $front, 'rank_math_title', true ) ) {
+			update_post_meta( $front, 'rank_math_title', 'Ženski nakit online: minđuše, ogrlice i narukvice %sep% %sitename%' );
+		}
+		if ( '' === (string) get_post_meta( $front, 'rank_math_description', true ) && function_exists( 'carevna_seo_site_description' ) ) {
+			update_post_meta( $front, 'rank_math_description', carevna_seo_site_description() );
+		}
+		if ( '' === (string) get_post_meta( $front, 'rank_math_focus_keyword', true ) ) {
+			update_post_meta( $front, 'rank_math_focus_keyword', 'ženski nakit' );
+		}
+	}
+}
+
+// Jednom: kategorije odmah, proizvodi po 200 na jedno otvaranje admina.
+add_action(
+	'admin_init',
+	static function () {
+		if ( ! defined( 'RANK_MATH_VERSION' ) || ! current_user_can( 'manage_options' ) || wp_doing_ajax() ) {
+			return;
+		}
+		if ( (int) get_option( 'carevna_rm_v' ) < CAREVNA_RM_V ) {
+			carevna_rm_fill_terms();
+			update_option( 'carevna_rm_v', CAREVNA_RM_V );
+			update_option( 'carevna_rm_after', 0, false );
+		}
+		$after = (int) get_option( 'carevna_rm_after', -1 );
+		if ( $after < 0 ) {
+			return;
+		}
+		global $wpdb;
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status = 'publish' AND ID > %d ORDER BY ID LIMIT 200", $after ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		foreach ( $ids as $id ) {
+			carevna_rm_fill_product( (int) $id );
+		}
+		update_option( 'carevna_rm_after', count( $ids ) < 200 ? -1 : (int) end( $ids ), false );
+	},
+	40
+);
+
+// Novi i izmenjeni proizvodi (uvoz od dobavljača, admin): popuni ono što fali.
+add_action(
+	'woocommerce_after_product_object_save',
+	static function ( $product ) {
+		if ( defined( 'RANK_MATH_VERSION' ) && $product instanceof WC_Product && 'publish' === $product->get_status() && ! $product->get_parent_id() ) {
+			carevna_rm_fill_product( $product->get_id() );
+		}
+	},
+	20
+);
+
+/*
+ * Ocena kategorije u Rank Math-u: pored opisa kategorije, analiza vidi i mali vodič i pitanja
+ * koji se prikazuju na strani (inače RM vidi samo kratak uvod i daje nisku ocenu).
+ */
+add_action(
+	'admin_footer-term.php',
+	static function () {
+		$screen = get_current_screen();
+		if ( ! defined( 'RANK_MATH_VERSION' ) || ! $screen || 'product_cat' !== $screen->taxonomy || empty( $_GET['tag_ID'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return;
+		}
+		$term = get_term( (int) $_GET['tag_ID'], 'product_cat' ); // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! $term || is_wp_error( $term ) ) {
+			return;
+		}
+		$guide = (string) get_term_meta( $term->term_id, 'carevna_guide', true );
+		$guide = ( $guide && function_exists( 'carevna_seo_fill' ) ) ? carevna_seo_fill( $guide ) : $guide;
+		$faq   = function_exists( 'carevna_category_faq' ) ? carevna_category_faq( $term ) : array();
+		$extra = $guide;
+		foreach ( $faq as $row ) {
+			$extra .= '<h3>' . esc_html( $row[0] ) . '</h3><p>' . wp_kses_post( $row[1] ) . '</p>';
+		}
+		if ( '' === trim( $extra ) ) {
+			return;
+		}
+		?>
+		<script>
+		( function () {
+			var extra = <?php echo wp_json_encode( $extra ); ?>;
+			function add() {
+				if ( ! window.wp || ! wp.hooks ) { return; }
+				wp.hooks.addFilter( 'rank_math_content', 'carevna/guide', function ( content ) { return ( content || '' ) + extra; } );
+				if ( window.rankMathEditor && rankMathEditor.refresh ) { rankMathEditor.refresh( 'content' ); }
+			}
+			if ( document.readyState === 'complete' ) { add(); } else { window.addEventListener( 'load', add ); }
+		} )();
+		</script>
+		<?php
+	}
+);
