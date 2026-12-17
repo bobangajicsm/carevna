@@ -551,6 +551,14 @@ add_filter(
 		if ( $is_prod ) {
 			unset( $tests['lengthContent'] );
 		}
+		// "đ" je u URL-u "dj" (minđuše → mindjuse), a RM to ne prepoznaje kao ključnu reč: test bi uvek pao, iako je reč u URL-u.
+		$keyword = $post_id ? (string) get_post_meta( $post_id, 'rank_math_focus_keyword', true ) : '';
+		if ( 'term' === $type && isset( $_GET['tag_ID'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			$keyword = (string) get_term_meta( (int) $_GET['tag_ID'], 'rank_math_focus_keyword', true ); // phpcs:ignore WordPress.Security.NonceVerification
+		}
+		if ( false !== mb_stripos( $keyword, 'đ' ) ) {
+			unset( $tests['keywordInPermalink'] );
+		}
 		return $tests;
 	},
 	10,
