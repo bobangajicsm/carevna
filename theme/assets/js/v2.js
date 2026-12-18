@@ -179,6 +179,120 @@
 	sync();
 })();
 
+/* Galerija proizvoda: zoom (dec 2026).
+   Racunar: lupa na hover (slika 2x prati misa, ucita se veca slika iz srcset). Klik/dodir otvara pregled preko celog ekrana.
+   U pregledu: klik/dodir uvecava, prevlacenjem se pomera, ponovni klik vraca. Strelice i tastatura menjaju fotke, Esc zatvara. */
+(function () {
+	var root = document.querySelector('.js-pdp-gallery');
+	if (!root) { return; }
+	var items = Array.prototype.slice.call(root.querySelectorAll('.pdp-gallery__item'));
+	var imgs = items.map(function (f) { return f.querySelector('img'); });
+	var list = [];
+	imgs.forEach(function (im, i) { if (im) { list.push(i); } });
+	if (!list.length) { return; }
+	var canHover = window.matchMedia('(hover: hover) and (min-width: 960px)');
+
+	function largest(img) {
+		var best = img.currentSrc || img.src, bw = 0;
+		(img.getAttribute('srcset') || '').split(',').forEach(function (part) {
+			var p = part.trim().split(' ').filter(Boolean), w = parseInt(p[1], 10) || 0;
+			if (p[0] && w > bw) { bw = w; best = p[0]; }
+		});
+		return best;
+	}
+
+	items.forEach(function (fig, i) {
+		var img = imgs[i];
+		if (!img) { return; }
+		fig.classList.add('is-zoomable');
+		fig.addEventListener('mouseenter', function () {
+			if (!canHover.matches) { return; }
+			img.sizes = '2000px';
+			fig.classList.add('is-zooming');
+		});
+		fig.addEventListener('mousemove', function (e) {
+			if (!canHover.matches) { return; }
+			var r = img.getBoundingClientRect();
+			var x = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100));
+			var y = Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100));
+			img.style.transformOrigin = x + '% ' + y + '%';
+		});
+		fig.addEventListener('mouseleave', function () {
+			fig.classList.remove('is-zooming');
+			img.style.transformOrigin = '';
+		});
+		fig.addEventListener('click', function () { open(i); });
+	});
+
+	var box, stage, big, count, idx = 0, zoomed = false, lastFocus = null;
+	function build() {
+		box = document.createElement('div');
+		box.className = 'pdp-zoom';
+		box.setAttribute('role', 'dialog');
+		box.setAttribute('aria-modal', 'true');
+		box.setAttribute('aria-label', 'Uvećan prikaz fotografije');
+		box.innerHTML = '<div class="pdp-zoom__stage"><img class="pdp-zoom__img" alt=""></div>' +
+			'<button type="button" class="pdp-zoom__close" aria-label="Zatvori">×</button>' +
+			'<button type="button" class="pdp-zoom__nav pdp-zoom__prev" aria-label="Prethodna fotografija">‹</button>' +
+			'<button type="button" class="pdp-zoom__nav pdp-zoom__next" aria-label="Sledeća fotografija">›</button>' +
+			'<span class="pdp-zoom__count" aria-live="polite"></span>';
+		document.body.appendChild(box);
+		stage = box.querySelector('.pdp-zoom__stage');
+		big = box.querySelector('.pdp-zoom__img');
+		count = box.querySelector('.pdp-zoom__count');
+		box.querySelector('.pdp-zoom__close').addEventListener('click', close);
+		box.querySelector('.pdp-zoom__prev').addEventListener('click', function () { show(idx - 1); });
+		box.querySelector('.pdp-zoom__next').addEventListener('click', function () { show(idx + 1); });
+		big.addEventListener('click', toggleZoom);
+		stage.addEventListener('click', function (e) { if (e.target === stage && !zoomed) { close(); } });
+		document.addEventListener('keydown', function (e) {
+			if (!box.classList.contains('is-open')) { return; }
+			if (e.key === 'Escape') { close(); }
+			if (e.key === 'ArrowRight') { show(idx + 1); }
+			if (e.key === 'ArrowLeft') { show(idx - 1); }
+		});
+	}
+	function setZoom(on) {
+		zoomed = on;
+		box.classList.toggle('is-zoomed', on);
+	}
+	function show(n) {
+		var total = list.length;
+		idx = (n + total) % total;
+		var im = imgs[list[idx]];
+		setZoom(false);
+		big.src = largest(im);
+		big.alt = im.alt || '';
+		count.textContent = (idx + 1) + ' / ' + total;
+		box.classList.toggle('is-single', total < 2);
+	}
+	function open(itemIndex) {
+		if (!box) { build(); }
+		lastFocus = document.activeElement;
+		show(Math.max(0, list.indexOf(itemIndex)));
+		box.classList.add('is-open');
+		document.documentElement.classList.add('pdp-zoom-lock');
+		box.querySelector('.pdp-zoom__close').focus();
+	}
+	function close() {
+		box.classList.remove('is-open');
+		document.documentElement.classList.remove('pdp-zoom-lock');
+		setZoom(false);
+		if (lastFocus && lastFocus.focus) { lastFocus.focus(); }
+	}
+	function toggleZoom(e) {
+		var r = big.getBoundingClientRect();
+		var fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+		setZoom(!zoomed);
+		if (zoomed) {
+			requestAnimationFrame(function () {
+				stage.scrollLeft = fx * stage.scrollWidth - stage.clientWidth / 2;
+				stage.scrollTop = fy * stage.scrollHeight - stage.clientHeight / 2;
+			});
+		}
+	}
+})();
+
 /* Header: na desktopu se zalepi gore u smanjenom obliku (meni se vraća pri skrolu nagore); korpa poskoči kad se doda proizvod. */
 (function () {
 	'use strict';
