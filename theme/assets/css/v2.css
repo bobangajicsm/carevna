@@ -975,3 +975,44 @@
 	.unbox__visual--photo .unbox__cert { right: -2%; bottom: -5%; width: 40%; }
 }
 
+
+/* Header uvek vidljiv (dec 2026): na desktopu se posle skrola zalepi gore u smanjenom obliku
+   (jedan red: pretraga, logo, korpa); meni kategorija se vraća kad se skroluje nagore.
+   Na telefonu je header već sticky. Korpa „poskoči“ kad se nešto doda. */
+.site-header-spacer { display: none; }
+@media (min-width: 960px) {
+	.site-header.is-stuck {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		box-shadow: 0 6px 24px rgba(30, 26, 27, .07);
+		animation: hdr-in .28s var(--ease);
+	}
+	.admin-bar .site-header.is-stuck { top: 32px; }
+	.site-header.is-stuck .site-header__bar { padding-top: 0; height: 58px; }
+	.site-header.is-stuck .logo__svg { width: 120px; height: 41px; }
+	.site-header.is-stuck .main-nav { display: none; padding-top: 0; padding-bottom: 0; border-top: 1px solid var(--c-line); }
+	.site-header.is-stuck.is-nav-open .main-nav { display: block; animation: hdr-in .22s var(--ease); }
+	.site-header.is-stuck .main-nav__list a { padding-top: 9px; padding-bottom: 9px; }
+
+	/* Lepljivi elementi ispod headera ne smeju da se podvuku pod njega. */
+	.pdp-info, .pdp-gallery__thumbs, .info-nav { top: calc(var(--hdr-stuck-h, 0px) + 24px); }
+	.admin-bar .pdp-info, .admin-bar .pdp-gallery__thumbs, .admin-bar .info-nav { top: calc(var(--hdr-stuck-h, 0px) + 56px); }
+	.pdp-info, .pdp-gallery__thumbs, .info-nav { transition: top .25s var(--ease); }
+}
+@keyframes hdr-in { from { transform: translateY(-100%); } to { transform: none; } }
+
+.hdr-cart.has-items .hdr-desktop { color: var(--c-accent); font-weight: 500; }
+.hdr-cart.is-bump .icon,
+.hdr-cart.is-bump .hdr-cart__badge { animation: cart-bump .6s var(--ease); }
+@keyframes cart-bump {
+	0% { transform: scale(1); }
+	30% { transform: scale(1.35); }
+	60% { transform: scale(.92); }
+	100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.site-header.is-stuck, .site-header.is-stuck.is-nav-open .main-nav { animation: none; }
+	.hdr-cart.is-bump .icon, .hdr-cart.is-bump .hdr-cart__badge { animation: none; }
+}

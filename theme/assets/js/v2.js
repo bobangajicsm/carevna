@@ -178,3 +178,80 @@
 	window.addEventListener('resize', function () { track.scrollLeft = Math.max(0, current) * track.clientWidth; });
 	sync();
 })();
+
+/* Header: na desktopu se zalepi gore u smanjenom obliku (meni se vraća pri skrolu nagore); korpa poskoči kad se doda proizvod. */
+(function () {
+	'use strict';
+	var header = document.querySelector('.site-header');
+	if (!header) { return; }
+	var root = document.documentElement;
+	var cart = Array.prototype.slice.call(header.querySelectorAll('.hdr-cart'));
+
+	/* Korpa: boja kad ima nešto u njoj + mali skok posle dodavanja. */
+	var markCart = function () {
+		var el = header.querySelector('.js-cart-count');
+		var n = el ? Number(el.textContent.trim()) || 0 : 0;
+		cart.forEach(function (c) { c.classList.toggle('has-items', n > 0); });
+	};
+	markCart();
+	document.body.addEventListener('carevna:added', function () {
+		markCart();
+		cart.forEach(function (c) {
+			c.classList.remove('is-bump');
+			void c.offsetWidth;
+			c.classList.add('is-bump');
+		});
+		setTimeout(function () { cart.forEach(function (c) { c.classList.remove('is-bump'); }); }, 700);
+	});
+
+	/* Lepljenje samo na desktopu (na telefonu je header već sticky iz CSS-a). */
+	var mq = window.matchMedia('(min-width: 960px)');
+	var spacer = document.createElement('div');
+	spacer.className = 'site-header-spacer';
+	spacer.setAttribute('aria-hidden', 'true');
+	header.parentNode.insertBefore(spacer, header.nextSibling);
+
+	var stuck = false;
+	var lastY = window.pageYOffset;
+	var ticking = false;
+
+	var setHeight = function () {
+		root.style.setProperty('--hdr-stuck-h', stuck ? header.offsetHeight + 'px' : '0px');
+	};
+	var unstick = function () {
+		stuck = false;
+		header.classList.remove('is-stuck', 'is-nav-open');
+		spacer.style.display = 'none';
+		setHeight();
+	};
+	var update = function () {
+		ticking = false;
+		if (!mq.matches) { if (stuck) { unstick(); } return; }
+		var y = window.pageYOffset;
+		/* Granica: dno headera u normalnom položaju (spacer ga zamenjuje dok je zalepljen). */
+		var anchor = stuck ? spacer : header;
+		var limit = anchor.getBoundingClientRect().bottom + y;
+		if (!stuck && y > limit) {
+			spacer.style.height = header.offsetHeight + 'px';
+			spacer.style.display = 'block';
+			stuck = true;
+			header.classList.add('is-stuck');
+		} else if (stuck && y <= limit - spacer.offsetHeight) {
+			unstick();
+			lastY = y;
+			return;
+		}
+		if (stuck) {
+			var delta = y - lastY;
+			if (delta < -6) { header.classList.add('is-nav-open'); }
+			else if (delta > 6 && !header.contains(document.activeElement)) { header.classList.remove('is-nav-open'); }
+			setHeight();
+		}
+		lastY = y;
+	};
+	window.addEventListener('scroll', function () {
+		if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+	}, { passive: true });
+	window.addEventListener('resize', update);
+	update();
+})();
