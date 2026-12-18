@@ -997,8 +997,8 @@
 	.site-header.is-stuck .main-nav__list a { padding-top: 9px; padding-bottom: 9px; }
 
 	/* Lepljivi elementi ispod headera ne smeju da se podvuku pod njega. */
-	.pdp-info, .pdp-gallery, .pdp-gallery__thumbs, .info-nav { top: calc(var(--hdr-stuck-h, 0px) + 24px); }
-	.admin-bar .pdp-info, .admin-bar .pdp-gallery, .admin-bar .pdp-gallery__thumbs, .admin-bar .info-nav { top: calc(var(--hdr-stuck-h, 0px) + 56px); }
+	.pdp-info, body .pdp-main > .pdp-gallery, .pdp-gallery__thumbs, .info-nav { top: calc(var(--hdr-stuck-h, 0px) + 24px); }
+	.admin-bar .pdp-info, body.admin-bar .pdp-main > .pdp-gallery, .admin-bar .pdp-gallery__thumbs, .admin-bar .info-nav { top: calc(var(--hdr-stuck-h, 0px) + 56px); }
 	.pdp-info, .pdp-gallery, .pdp-gallery__thumbs, .info-nav { transition: top .25s var(--ease); }
 }
 @keyframes hdr-in { from { transform: translateY(-100%); } to { transform: none; } }
