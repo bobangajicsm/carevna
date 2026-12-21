@@ -27,38 +27,32 @@ if ( function_exists( 'carevna_is_checkout_flow' ) && carevna_is_checkout_flow()
 
 <div class="announce">
 	<div class="container announce__inner">
-		<span>Plaćanje pouzećem</span>
-		<span class="announce__sep" aria-hidden="true">|</span>
-		<span class="announce__desktop">Besplatna dostava od <?php echo esc_html( carevna_free_shipping_label() ); ?> din</span>
-		<span class="announce__sep announce__desktop" aria-hidden="true">|</span>
-		<span>Poklon pakovanje gratis</span>
+		<span class="announce__msg">Svaki komad stiže u poklon kutijici, bez doplate</span>
+		<a class="announce__viber hdr-desktop" href="<?php echo esc_url( carevna_viber_url() ); ?>"><?php echo carevna_icon( 'chat', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Pitaj na Viberu</a>
 	</div>
 </div>
 
 <header class="site-header">
 	<div class="container site-header__bar">
-		<div class="site-header__side site-header__side--left">
-			<button type="button" class="hdr-icon hdr-mobile js-menu-open" aria-controls="mobile-menu" aria-expanded="false" aria-label="Otvori meni"><?php echo carevna_icon( 'menu', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
-			<button type="button" class="hdr-link hdr-desktop js-search-toggle" aria-controls="search-panel" aria-expanded="false"><?php echo carevna_icon( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Pretraga</button>
-			<a class="hdr-link hdr-desktop" href="<?php echo esc_url( carevna_viber_url() ); ?>"><?php echo carevna_icon( 'chat' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Pitaj na Viberu</a>
+		<div class="site-header__side site-header__side--left hdr-mobile">
+			<button type="button" class="hdr-icon js-menu-open" aria-controls="mobile-menu" aria-expanded="false" aria-label="Otvori meni"><?php echo carevna_icon( 'menu', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
 		</div>
 
 		<?php carevna_logo( 'header' ); ?>
 
+		<nav class="main-nav hdr-desktop" aria-label="Glavni meni">
+			<?php carevna_menu( 'primary', 'main-nav__list' ); ?>
+		</nav>
+
 		<div class="site-header__side site-header__side--right">
-			<button type="button" class="hdr-icon hdr-mobile hdr-search js-search-toggle" aria-controls="search-panel" aria-expanded="false" aria-label="Pretraga"><?php echo carevna_icon( 'search', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
-			<a class="hdr-link hdr-desktop" href="<?php echo esc_url( carevna_page_url( 'omiljeno' ) ); ?>"><?php echo carevna_icon( 'crown' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>Omiljeno</a>
-			<a class="hdr-link hdr-cart" href="<?php echo esc_url( carevna_cart_url() ); ?>" aria-label="Korpa, <?php echo esc_attr( carevna_count_products( $carevna_count ) ); ?>">
-				<?php echo carevna_icon( 'bag', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
-				<span class="hdr-desktop">Korpa (<span class="js-cart-count"><?php echo (int) $carevna_count; ?></span>)</span>
-				<span class="hdr-cart__badge hdr-mobile js-cart-count" <?php echo $carevna_count ? '' : 'hidden'; ?>><?php echo (int) $carevna_count; ?></span>
+			<button type="button" class="hdr-icon hdr-search js-search-toggle" aria-controls="search-panel" aria-expanded="false" aria-label="Pretraga"><?php echo carevna_icon( 'search', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
+			<a class="hdr-icon hdr-desktop" href="<?php echo esc_url( carevna_page_url( 'omiljeno' ) ); ?>" aria-label="Omiljeno"><?php echo carevna_icon( 'crown', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></a>
+			<a class="hdr-icon hdr-cart" href="<?php echo esc_url( carevna_cart_url() ); ?>" aria-label="Korpa, <?php echo esc_attr( carevna_count_products( $carevna_count ) ); ?>">
+				<?php echo carevna_icon( 'bag', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<span class="hdr-cart__badge js-cart-count" <?php echo $carevna_count ? '' : 'hidden'; ?>><?php echo (int) $carevna_count; ?></span>
 			</a>
 		</div>
 	</div>
-
-	<nav class="main-nav container" aria-label="Glavni meni">
-		<?php carevna_menu( 'primary', 'main-nav__list' ); ?>
-	</nav>
 
 	<div id="search-panel" class="search-panel" hidden>
 		<form class="container search-panel__form" role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">

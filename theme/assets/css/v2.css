@@ -1016,3 +1016,66 @@
 	.site-header.is-stuck, .site-header.is-stuck.is-nav-open .main-nav { animation: none; }
 	.hdr-cart.is-bump .icon, .hdr-cart.is-bump .hdr-cart__badge { animation: none; }
 }
+
+/* ==========================================================================
+   Novi header (21. dec 2026): tamna traka sa jednom porukom i Viberom desno,
+   ispod jedan niži red — logo levo, meni u sredini, ikonice desno.
+   ========================================================================== */
+.announce {
+	background: #3B2F37;
+	color: var(--c-white);
+	font-size: 13px;
+	letter-spacing: .02em;
+}
+.announce__viber {
+	align-items: center;
+	gap: 8px;
+	color: inherit;
+	text-decoration: none;
+	white-space: nowrap;
+}
+.announce__viber .icon { color: var(--c-script-light); }
+.announce__viber:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.site-header .hdr-icon { position: relative; transition: color .15s var(--ease); }
+.site-header .hdr-icon:hover { color: var(--c-accent); }
+.hdr-cart__badge:not([hidden]) { display: inline-flex; }
+
+@media (min-width: 960px) {
+	.announce__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: 16px;
+		padding-block: 10px;
+	}
+	.announce__msg { grid-column: 2; }
+	.announce__viber { grid-column: 3; justify-self: end; display: inline-flex; }
+
+	.site-header__bar {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		gap: 24px;
+		height: 68px;
+		padding-top: 0;
+	}
+	.logo--header { justify-content: flex-start; }
+	.logo--header .logo__svg { width: 120px; height: 41px; }
+
+	.main-nav { justify-self: center; padding: 0; }
+	.main-nav__list { flex-wrap: nowrap; gap: 0 6px; font-size: 15px; }
+	.main-nav__list > li > a { padding: 23px 14px; }
+
+	.site-header__side--right { gap: 2px; }
+	.hdr-cart__badge { top: 3px; right: 1px; }
+
+	/* Zalepljen header je sada isti red, samo niži; meni ostaje vidljiv. */
+	.site-header.is-stuck .site-header__bar { height: 58px; }
+	.site-header.is-stuck .logo__svg { width: 108px; height: 37px; }
+	.site-header.is-stuck .main-nav,
+	.site-header.is-stuck.is-nav-open .main-nav { display: block; border-top: 0; animation: none; }
+	.site-header.is-stuck .main-nav__list > li > a { padding-top: 18px; padding-bottom: 18px; }
+}
+@media (min-width: 960px) and (max-width: 1180px) {
+	.site-header__bar { gap: 12px; }
+	.main-nav__list { gap: 0; font-size: 14px; }
+	.main-nav__list > li > a { padding-left: 10px; padding-right: 10px; }
+}

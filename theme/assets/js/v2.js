@@ -306,6 +306,7 @@
 		var el = header.querySelector('.js-cart-count');
 		var n = el ? Number(el.textContent.trim()) || 0 : 0;
 		cart.forEach(function (c) { c.classList.toggle('has-items', n > 0); });
+		header.querySelectorAll('.hdr-cart__badge').forEach(function (b) { b.hidden = n === 0; });
 	};
 	markCart();
 	document.body.addEventListener('carevna:added', function () {
