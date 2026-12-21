@@ -45,3 +45,4 @@ require_once CAREVNA_CORE_DIR . 'inc/contact.php';
 require_once CAREVNA_CORE_DIR . 'inc/launch.php';
 require_once CAREVNA_CORE_DIR . 'inc/izvestaj.php';
 require_once CAREVNA_CORE_DIR . 'inc/security.php';
+require_once CAREVNA_CORE_DIR . 'inc/meta-feed.php';
