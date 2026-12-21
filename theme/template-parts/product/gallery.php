@@ -1,7 +1,7 @@
 <?php
 /**
  * Galerija kao na canvasu (Ana Luisa): na desktopu sličice levo i velika fotka, na telefonu slajder
- * (prevlačenje) i sličice ispod. Bez strelica i brojača preko fotke. Video (polje "Video (mp4)") ide poslednji.
+ * (prevlačenje) i sličice ispod. Bez strelica i brojača preko fotke. Video (polje "Video (mp4)") ide prvi.
  * Natpis na slici (npr. "Na modelu") je "Legenda" fotke u medijima.
  *
  * @package carevna
@@ -11,8 +11,22 @@ defined( 'ABSPATH' ) || exit;
 
 $product = $args['product'];
 $name    = $product->get_name();
-$ids     = array_values( array_unique( array_filter( array_merge( array( $product->get_image_id() ), $product->get_gallery_image_ids() ) ) ) );
 $video   = function_exists( 'carevna_card_video_url' ) ? carevna_card_video_url( $product ) : '';
+// Naslovna slika (Lineina, bez pozadine) je cover na karticama. Kad proizvod ima video, na stranici proizvoda ide posle naših fotki.
+$ids     = $video
+	? array_values( array_unique( array_filter( array_merge( $product->get_gallery_image_ids(), array( $product->get_image_id() ) ) ) ) )
+	: array_values( array_unique( array_filter( array_merge( array( $product->get_image_id() ), $product->get_gallery_image_ids() ) ) ) );
+// Naslovna slika videa: JPG sa istim imenom kao video (npr. ime-videa.jpg u Medijima). Ako je nema, uzima se poslednja fotka.
+// Plugin Carevna WebP može da pretvori JPG naslovnu sliku videa u WebP, pa tražimo oba imena.
+$poster_id = 0;
+if ( $video ) {
+	foreach ( array( '.jpg', '.webp' ) as $carevna_ext ) {
+		$poster_id = (int) attachment_url_to_postid( preg_replace( '/\.(mp4|webm|mov)$/i', $carevna_ext, $video ) );
+		if ( $poster_id ) {
+			break;
+		}
+	}
+}
 
 $slides = array();
 foreach ( $ids as $id ) {
@@ -26,7 +40,7 @@ if ( ! $slides ) {
 	$slides[] = array( 'type' => 'placeholder', 'id' => 0, 'label' => '' );
 }
 if ( $video ) {
-	$slides[] = array( 'type' => 'video', 'id' => 0, 'label' => 'Video' );
+	array_unshift( $slides, array( 'type' => 'video', 'id' => 0, 'label' => '' ) ); // bez natpisa "Video" na slici
 }
 $total = count( $slides );
 
@@ -56,7 +70,7 @@ if ( $product->is_on_sale() && $product->is_type( 'simple' ) && (float) $product
 							)
 						);
 					} elseif ( 'video' === $slide['type'] ) {
-						$poster = $ids ? wp_get_attachment_image_url( end( $ids ), 'woocommerce_single' ) : '';
+						$poster = $poster_id ? wp_get_attachment_image_url( $poster_id, 'woocommerce_single' ) : ( $ids ? wp_get_attachment_image_url( end( $ids ), 'woocommerce_single' ) : '' );
 						printf(
 							'<video src="%s"%s muted loop playsinline preload="none" aria-label="%s"></video>',
 							esc_url( $video ),
@@ -83,7 +97,7 @@ if ( $product->is_on_sale() && $product->is_type( 'simple' ) && (float) $product
 		<div class="pdp-gallery__thumbs" role="tablist" aria-label="Izaberi fotografiju">
 			<?php foreach ( $slides as $i => $slide ) : ?>
 				<?php
-				$thumb_id = 'image' === $slide['type'] ? $slide['id'] : (int) ( $ids ? end( $ids ) : 0 );
+				$thumb_id = 'image' === $slide['type'] ? $slide['id'] : (int) ( $poster_id ? $poster_id : ( $ids ? end( $ids ) : 0 ) );
 				$label    = 'video' === $slide['type'] ? 'Video' : 'Fotografija ' . ( $i + 1 );
 				?>
 				<button type="button" class="pdp-gallery__thumb js-pdp-thumb<?php echo 0 === $i ? ' is-active' : ''; ?>" role="tab" aria-selected="<?php echo 0 === $i ? 'true' : 'false'; ?>" aria-label="<?php echo esc_attr( $label ); ?>" data-i="<?php echo (int) $i; ?>">
