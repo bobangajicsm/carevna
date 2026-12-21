@@ -28,6 +28,17 @@
 		return params;
 	}
 
+	/* Meta ne podržava RSD: vrednost ide u EUR po kursu iz Podešavanja → Opšte (isti kao Meta feed). */
+	function metaData(data) {
+		var rate = Number(cfg.eur) || 0;
+		if (!data || data.currency !== 'RSD' || !rate) { return data; }
+		var out = {};
+		Object.keys(data).forEach(function (k) { out[k] = data[k]; });
+		out.value = Math.round((Number(data.value) || 0) / rate * 100) / 100;
+		out.currency = 'EUR';
+		return out;
+	}
+
 	function track(name, data, orderId) {
 		if (!loaded) { return; }
 		// Kupovina se šalje jednom, i kad se strana "Hvala" osveži.
@@ -38,7 +49,7 @@
 			} catch (e) { /* privatni režim */ }
 		}
 		if (cfg.fb && window.fbq) {
-			window.fbq('track', name, data, orderId ? { eventID: 'order-' + orderId } : undefined);
+			window.fbq('track', name, metaData(data), orderId ? { eventID: 'order-' + orderId } : undefined);
 		}
 		if (cfg.ga && window.gtag && gaNames[name]) {
 			window.gtag('event', gaNames[name], gaParams(name, data, orderId));
@@ -103,7 +114,7 @@
 	// Dodato u korpu (strana proizvoda).
 	document.body.addEventListener('carevna:added', function (e) {
 		var d = (e && e.detail) || {};
-		track('AddToCart', { content_ids: [String(d.id || '')], content_name: d.name || '', content_type: 'product', value: d.value || 0, currency: 'RSD' });
+		track('AddToCart', { content_ids: [String(d.variation || d.id || '')], content_name: d.name || '', content_type: 'product', value: d.value || 0, currency: 'RSD' });
 	});
 
 	var consent = getConsent();

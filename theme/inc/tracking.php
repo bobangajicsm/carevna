@@ -4,6 +4,8 @@
  * ID-jevi se upisuju u Izgled → Prilagodi → Carevna. Dok nisu upisani, nema ni trake ni skripti.
  *
  * Događaji: PageView, ViewContent (proizvod), AddToCart, InitiateCheckout, Purchase (Hvala), Search.
+ * content_ids = ID proizvoda ili varijacije, isto kao `id` u Meta feedu (carevna-core/inc/meta-feed.php).
+ * Vrednosti su ovde u RSD; Meti idu preračunate u EUR (Meta ne podržava dinar), GA4 dobija RSD.
  * Sve se šalje iz pregledača tek kad kupac prihvati kolačiće, pa radi i na keširanim stranama.
  *
  * @package carevna
@@ -50,7 +52,7 @@ function carevna_tracking_events(): array {
 				'data' => array(
 					'content_ids'  => array( (string) $product->get_id() ),
 					'content_name' => $product->get_name(),
-					'content_type' => 'product',
+					'content_type' => $product->is_type( 'variable' ) ? 'product_group' : 'product',
 					'value'        => $price,
 					'currency'     => 'RSD',
 				),
@@ -59,7 +61,7 @@ function carevna_tracking_events(): array {
 	} elseif ( is_checkout() && ! is_wc_endpoint_url( 'order-received' ) && WC()->cart && ! WC()->cart->is_empty() ) {
 		$ids = array();
 		foreach ( WC()->cart->get_cart() as $item ) {
-			$ids[] = (string) $item['product_id'];
+			$ids[] = (string) ( ! empty( $item['variation_id'] ) ? $item['variation_id'] : $item['product_id'] );
 		}
 		$events[] = array(
 			'name' => 'InitiateCheckout',
@@ -78,7 +80,7 @@ function carevna_tracking_events(): array {
 			$ids   = array();
 			$count = 0;
 			foreach ( $order->get_items() as $item ) {
-				$ids[]  = (string) $item->get_product_id();
+				$ids[]  = (string) ( $item->get_variation_id() ? $item->get_variation_id() : $item->get_product_id() );
 				$count += (int) $item->get_quantity();
 			}
 			$events[] = array(
@@ -144,6 +146,8 @@ add_action(
 			array_merge(
 				carevna_tracking_ids(),
 				array(
+					// Meta ne podržava RSD: consent.js Meti šalje vrednost u EUR po ovom kursu (isti kao Meta feed u carevna-core).
+					'eur'    => (float) get_option( 'carevna_eur_rate', 117.2 ),
 					'events' => carevna_tracking_events(),
 					'user'   => (object) carevna_tracking_user(),
 				)
