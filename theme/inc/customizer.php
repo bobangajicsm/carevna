@@ -22,6 +22,7 @@ function carevna_settings_fields(): array {
 		'facebook'      => array( 'Facebook URL', '', 'url' ),
 		'tiktok'        => array( 'TikTok URL', '', 'url' ),
 		'meta_pixel'    => array( 'Meta piksel ID (Facebook/Instagram oglasi, samo broj)', '', 'text' ),
+		'meta_capi'     => array( 'Meta Conversions API token (Events Manager → Podešavanja → Conversions API)', '', 'text' ),
 		'ga4'           => array( 'Google Analytics 4 ID (G-XXXXXXX)', '', 'text' ),
 		'biz_name'      => array( 'Naziv preduzetnika', '[Naziv preduzetnika]', 'text' ),
 		'biz_pib'       => array( 'PIB', '[PIB]', 'text' ),

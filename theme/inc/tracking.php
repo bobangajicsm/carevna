@@ -157,6 +157,126 @@ add_action(
 	40
 );
 
+/*
+ * Meta Conversions API: Kupovina se šalje i sa servera, pored piksela iz pregledača.
+ * Pregledač je nepouzdan (blokeri reklama, Safari, kupac zatvori stranu "Hvala" pre nego što se piksel učita),
+ * pa Meta tako vidi i porudžbine koje piksel propusti. Isti event_id ("order-ID") kao u consent.js,
+ * pa Meta spaja duplikate. Šalje se samo ako je kupac prihvatio kolačiće (ista saglasnost kao za piksel)
+ * i samo kad je u Izgled → Prilagodi → Carevna upisan token.
+ */
+
+/** Verzija Graph API-ja za Conversions API. */
+const CAREVNA_CAPI_VERSION = 'v23.0';
+
+// Na naplati zapamti saglasnost i Meta kolačiće uz porudžbinu (strana "Hvala" može da se ne učita).
+add_action(
+	'woocommerce_checkout_order_created',
+	static function ( $order ) {
+		if ( ! $order instanceof WC_Order ) {
+			return;
+		}
+		$consent = isset( $_COOKIE['carevna_consent'] ) ? sanitize_key( wp_unslash( $_COOKIE['carevna_consent'] ) ) : '';
+		$order->update_meta_data( '_carevna_consent', $consent );
+		foreach ( array( '_fbp', '_fbc' ) as $cookie ) {
+			if ( ! empty( $_COOKIE[ $cookie ] ) ) {
+				$order->update_meta_data( $cookie, sanitize_text_field( wp_unslash( $_COOKIE[ $cookie ] ) ) );
+			}
+		}
+		$order->update_meta_data( '_carevna_source_url', esc_url_raw( wp_get_referer() ? wp_get_referer() : home_url( '/' ) ) );
+		$order->save();
+	}
+);
+
+/**
+ * Pošalji Purchase za porudžbinu preko Conversions API (jednom po porudžbini).
+ */
+function carevna_capi_purchase( int $order_id ): void {
+	$ids   = carevna_tracking_ids();
+	$token = trim( carevna_opt( 'meta_capi' ) );
+	$order = wc_get_order( $order_id );
+	if ( empty( $ids['fb'] ) || '' === $token || ! $order || $order->get_meta( '_carevna_capi_sent' ) ) {
+		return;
+	}
+	if ( 'all' !== $order->get_meta( '_carevna_consent' ) || $order->has_status( array( 'failed', 'cancelled' ) ) ) {
+		return;
+	}
+
+	$hash  = static function ( string $v ): string {
+		$v = trim( $v );
+		return '' === $v ? '' : hash( 'sha256', $v );
+	};
+	$phone = preg_replace( '/\D/', '', $order->get_billing_phone() );
+	if ( 0 === strpos( $phone, '0' ) ) {
+		$phone = '381' . substr( $phone, 1 );
+	}
+	$user = array_filter(
+		array(
+			'em'                => $hash( strtolower( $order->get_billing_email() ) ),
+			'ph'                => $hash( $phone ),
+			'fn'                => $hash( mb_strtolower( $order->get_billing_first_name() ) ),
+			'ln'                => $hash( mb_strtolower( $order->get_billing_last_name() ) ),
+			'ct'                => $hash( mb_strtolower( preg_replace( '/\s+/', '', $order->get_billing_city() ) ) ),
+			'zp'                => $hash( (string) $order->get_billing_postcode() ),
+			'country'           => $hash( 'rs' ),
+			'external_id'       => $hash( (string) $order->get_customer_id() ? (string) $order->get_customer_id() : strtolower( $order->get_billing_email() ) ),
+			'client_ip_address' => $order->get_customer_ip_address(),
+			'client_user_agent' => $order->get_customer_user_agent(),
+			'fbp'               => (string) $order->get_meta( '_fbp' ),
+			'fbc'               => (string) $order->get_meta( '_fbc' ),
+		)
+	);
+
+	$content_ids = array();
+	$count       = 0;
+	foreach ( $order->get_items() as $item ) {
+		$content_ids[] = (string) ( $item->get_variation_id() ? $item->get_variation_id() : $item->get_product_id() );
+		$count        += (int) $item->get_quantity();
+	}
+	// Meta ne podržava RSD: isti kurs kao piksel i Meta feed.
+	$rate  = (float) get_option( 'carevna_eur_rate', 117.2 );
+	$value = $rate > 0 ? round( (float) $order->get_total() / $rate, 2 ) : 0;
+
+	$event = array(
+		'event_name'       => 'Purchase',
+		'event_time'       => $order->get_date_created() ? $order->get_date_created()->getTimestamp() : time(),
+		'event_id'         => 'order-' . $order->get_id(),
+		'action_source'    => 'website',
+		'event_source_url' => (string) $order->get_meta( '_carevna_source_url' ),
+		'user_data'        => $user,
+		'custom_data'      => array(
+			'currency'     => 'EUR',
+			'value'        => $value,
+			'content_ids'  => array_values( array_unique( $content_ids ) ),
+			'content_type' => 'product',
+			'num_items'    => $count,
+			'order_id'     => (string) $order->get_id(),
+		),
+	);
+
+	$response = wp_remote_post(
+		'https://graph.facebook.com/' . CAREVNA_CAPI_VERSION . '/' . $ids['fb'] . '/events',
+		array(
+			'timeout' => 8,
+			'body'    => array(
+				'data'         => wp_json_encode( array( $event ) ),
+				'access_token' => $token,
+			),
+		)
+	);
+	$code = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
+	if ( 200 === $code ) {
+		$order->update_meta_data( '_carevna_capi_sent', time() );
+		$order->save();
+	} else {
+		$msg = is_wp_error( $response ) ? $response->get_error_message() : wp_remote_retrieve_body( $response );
+		$order->add_order_note( 'Meta Conversions API: kupovina nije poslata (' . $code . '): ' . mb_substr( wp_strip_all_tags( (string) $msg ), 0, 300 ) );
+	}
+}
+
+// Posle naplate (i za pouzeće i za uplatu), bez čekanja na stranu "Hvala".
+add_action( 'woocommerce_checkout_order_processed', static function ( $order_id ) { carevna_capi_purchase( (int) $order_id ); }, 20 );
+add_action( 'woocommerce_store_api_checkout_order_processed', static function ( $order ) { carevna_capi_purchase( (int) $order->get_id() ); }, 20 );
+
 // Traka za kolačiće (prikazuje je JS ako izbor još nije napravljen).
 add_action(
 	'wp_footer',
