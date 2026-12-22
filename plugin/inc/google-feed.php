@@ -185,6 +185,36 @@ function carevna_google_feed_xml( array $item ): string {
 	return $out . "</item>\n";
 }
 
+/**
+ * Ispis celog feeda.
+ */
+function carevna_google_feed_print() {
+	echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+	echo '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Carevna</title><link>https://carevna.rs/</link><description>Carevna nakit</description>' . "\n";
+	$ids = wc_get_products( array( 'status' => 'publish', 'limit' => -1, 'return' => 'ids', 'visibility' => 'visible' ) );
+	foreach ( $ids as $id ) {
+		$p = wc_get_product( $id );
+		if ( ! $p || $p->is_type( 'grouped' ) || $p->is_type( 'external' ) ) {
+			continue;
+		}
+		$items = array();
+		if ( $p->is_type( 'variable' ) ) {
+			foreach ( $p->get_children() as $vid ) {
+				$v = wc_get_product( $vid );
+				if ( $v && $v->variation_is_visible() ) {
+					$items[] = carevna_google_feed_item( $v, $p );
+				}
+			}
+		} else {
+			$items[] = carevna_google_feed_item( $p );
+		}
+		foreach ( array_filter( $items ) as $item ) {
+			echo carevna_google_feed_xml( $item ); // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+	}
+	echo '</channel></rss>';
+}
+
 add_action( 'rest_api_init', function () {
 	register_rest_route( 'carevna/v1', '/google-feed', array(
 		'methods'             => 'GET',
@@ -194,30 +224,7 @@ add_action( 'rest_api_init', function () {
 			nocache_headers();
 			header( 'X-LiteSpeed-Cache-Control: no-cache' );
 			header( 'Content-Type: application/xml; charset=utf-8' );
-			echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-			echo '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Carevna</title><link>https://carevna.rs/</link><description>Carevna nakit</description>' . "\n";
-			$ids = wc_get_products( array( 'status' => 'publish', 'limit' => -1, 'return' => 'ids', 'visibility' => 'visible' ) );
-			foreach ( $ids as $id ) {
-				$p = wc_get_product( $id );
-				if ( ! $p || $p->is_type( 'grouped' ) || $p->is_type( 'external' ) ) {
-					continue;
-				}
-				$items = array();
-				if ( $p->is_type( 'variable' ) ) {
-					foreach ( $p->get_children() as $vid ) {
-						$v = wc_get_product( $vid );
-						if ( $v && $v->variation_is_visible() ) {
-							$items[] = carevna_google_feed_item( $v, $p );
-						}
-					}
-				} else {
-					$items[] = carevna_google_feed_item( $p );
-				}
-				foreach ( array_filter( $items ) as $item ) {
-					echo carevna_google_feed_xml( $item ); // phpcs:ignore WordPress.Security.EscapeOutput
-				}
-			}
-			echo '</channel></rss>';
+			carevna_feed_cache_output( 'google.xml', 'carevna_google_feed_print' );
 			exit;
 		},
 	) );

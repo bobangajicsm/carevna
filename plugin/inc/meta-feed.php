@@ -91,6 +91,38 @@ function carevna_meta_feed_row( $product, $parent = null ) {
 	);
 }
 
+/**
+ * Ispis celog feeda.
+ */
+function carevna_meta_feed_print() {
+	$out = fopen( 'php://output', 'w' );
+	fputcsv( $out, array( 'id', 'title', 'description', 'availability', 'condition', 'price', 'sale_price', 'link', 'image_link', 'additional_image_link', 'brand', 'item_group_id', 'product_type' ), ',', '"', '' );
+	$ids = wc_get_products( array( 'status' => 'publish', 'limit' => -1, 'return' => 'ids', 'visibility' => 'visible' ) );
+	foreach ( $ids as $id ) {
+		$p = wc_get_product( $id );
+		if ( ! $p ) {
+			continue;
+		}
+		$rows = array();
+		if ( $p->is_type( 'variable' ) ) {
+			foreach ( $p->get_children() as $vid ) {
+				$v = wc_get_product( $vid );
+				if ( $v && $v->variation_is_visible() ) {
+					$rows[] = carevna_meta_feed_row( $v, $p );
+				}
+			}
+		} elseif ( ! $p->is_type( 'grouped' ) && ! $p->is_type( 'external' ) ) {
+			$rows[] = carevna_meta_feed_row( $p );
+		}
+		foreach ( $rows as $row ) {
+			if ( $row && '' !== $row[8] ) {
+				fputcsv( $out, $row, ',', '"', '' );
+			}
+		}
+	}
+	fclose( $out );
+}
+
 add_action( 'rest_api_init', function () {
 	register_rest_route( 'carevna/v1', '/meta-feed', array(
 		'methods'             => 'GET',
@@ -101,32 +133,7 @@ add_action( 'rest_api_init', function () {
 			header( 'X-LiteSpeed-Cache-Control: no-cache' );
 			header( 'Content-Type: text/csv; charset=utf-8' );
 			header( 'Content-Disposition: inline; filename="carevna-meta-feed.csv"' );
-			$out = fopen( 'php://output', 'w' );
-			fputcsv( $out, array( 'id', 'title', 'description', 'availability', 'condition', 'price', 'sale_price', 'link', 'image_link', 'additional_image_link', 'brand', 'item_group_id', 'product_type' ), ',', '"', '' );
-			$ids = wc_get_products( array( 'status' => 'publish', 'limit' => -1, 'return' => 'ids', 'visibility' => 'visible' ) );
-			foreach ( $ids as $id ) {
-				$p = wc_get_product( $id );
-				if ( ! $p ) {
-					continue;
-				}
-				$rows = array();
-				if ( $p->is_type( 'variable' ) ) {
-					foreach ( $p->get_children() as $vid ) {
-						$v = wc_get_product( $vid );
-						if ( $v && $v->variation_is_visible() ) {
-							$rows[] = carevna_meta_feed_row( $v, $p );
-						}
-					}
-				} elseif ( ! $p->is_type( 'grouped' ) && ! $p->is_type( 'external' ) ) {
-					$rows[] = carevna_meta_feed_row( $p );
-				}
-				foreach ( $rows as $row ) {
-					if ( $row && '' !== $row[8] ) {
-						fputcsv( $out, $row, ',', '"', '' );
-					}
-				}
-			}
-			fclose( $out );
+			carevna_feed_cache_output( 'meta.csv', 'carevna_meta_feed_print' );
 			exit;
 		},
 	) );
