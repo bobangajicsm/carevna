@@ -338,15 +338,24 @@
 		pdpForm.addEventListener('submit', function (e) { e.preventDefault(); addToCart(); });
 		$$('.js-sticky-add').forEach(function (b) { b.addEventListener('click', addToCart); });
 
-		// Lepljiva traka: vidi se kad glavno dugme izađe iz ekrana.
+		// Lepljiva traka: vidi se kad glavno dugme nije na ekranu (i pre skrolovanja do njega) ili ga pokriva traka za kolačiće.
 		var actions = $('.pdp-actions');
 		if (sticky && actions && 'IntersectionObserver' in window) {
+			var cookieBar = document.getElementById('cookie-bar');
+			var mainVisible = true;
+			var paintSticky = function () {
+				var show = !mainVisible || !!(cookieBar && !cookieBar.hidden);
+				sticky.classList.toggle('is-visible', show);
+				sticky.setAttribute('aria-hidden', show ? 'false' : 'true');
+				$$('button, a', sticky).forEach(function (el) { el.tabIndex = show ? 0 : -1; });
+			};
 			new IntersectionObserver(function (entries) {
-				var out = !entries[0].isIntersecting && entries[0].boundingClientRect.top < 0;
-				sticky.classList.toggle('is-visible', out);
-				sticky.setAttribute('aria-hidden', out ? 'false' : 'true');
-				$$('button, a', sticky).forEach(function (el) { el.tabIndex = out ? 0 : -1; });
-			}).observe(actions);
+				mainVisible = entries[entries.length - 1].intersectionRatio >= 0.6;
+				paintSticky();
+			}, { threshold: [0, 0.6] }).observe(actions);
+			if (cookieBar && 'MutationObserver' in window) {
+				new MutationObserver(paintSticky).observe(cookieBar, { attributes: true, attributeFilter: ['hidden'] });
+			}
 		}
 	}
 

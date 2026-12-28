@@ -773,7 +773,11 @@ p { margin: 0; }
 	.cookie-bar { right: 8px; bottom: 8px; left: 8px; }
 	.cookie-bar__actions { flex: 1 1 100%; }
 	.cookie-bar__actions .btn { flex: 1 1 0; min-height: 44px; padding: 0 12px; }
-	.single-product .cookie-bar { bottom: 84px; }
+	/* Strana proizvoda: niska traka tik iznad "U korpu", da ne pokriva naziv. */
+	.single-product .cookie-bar { bottom: calc(80px + env(safe-area-inset-bottom)); }
+	.single-product .cookie-bar__inner { gap: 8px; padding: 10px 12px; }
+	.single-product .cookie-bar__text { flex-basis: 100%; font-size: 12px; line-height: 1.4; }
+	.single-product .cookie-bar__actions .btn { min-height: 40px; }
 }
 
 /* ---------- Traka sa naslovom strane (korpa, omiljeno, nalog) ---------- */

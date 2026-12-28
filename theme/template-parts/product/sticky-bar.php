@@ -1,6 +1,6 @@
 <?php
 /**
- * Lepljiva traka za korpu na telefonu (pojavljuje se kad glavno dugme ode van ekrana).
+ * Lepljiva traka za korpu na telefonu (vidi se kad glavno dugme nije na ekranu).
  *
  * @package carevna
  */
