@@ -675,6 +675,57 @@
 
 .lp-chips { padding-top: 28px; padding-bottom: 4px; }
 
+/* Dugmići kategorija: jedan red bez skrol trake. Ivica bledi kad ima još, a na računaru se pojavi i strelica.
+   Dupla klasa je namerna: jača je od starog .chips pravila u Dodatnom CSS-u. */
+.chips-rail { position: relative; min-width: 0; }
+.chips.chips--scroll {
+	--fade-l: 0px;
+	--fade-r: 0px;
+	--cut-l: 0px; /* koliko je skroz sakriveno, mesto za strelicu */
+	--cut-r: 0px;
+	flex-wrap: nowrap;
+	overflow-x: auto;
+	scrollbar-width: none;
+	-webkit-mask-image: linear-gradient(to right, transparent var(--cut-l), #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent calc(100% - var(--cut-r)));
+	mask-image: linear-gradient(to right, transparent var(--cut-l), #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent calc(100% - var(--cut-r)));
+}
+.chips.chips--scroll::-webkit-scrollbar { display: none; }
+.chips.chips--scroll .chip { flex: none; }
+.chips-rail.has-prev .chips--scroll { --fade-l: 40px; }
+.chips-rail.has-next .chips--scroll { --fade-r: 40px; }
+.chips-rail__btn { display: none; }
+@media (min-width: 960px) {
+	.chips.chips--scroll { padding-bottom: 0; }
+}
+@media (min-width: 960px) and (hover: hover) {
+	.chips-rail.has-prev .chips--scroll { --cut-l: 42px; --fade-l: 100px; }
+	.chips-rail.has-next .chips--scroll { --cut-r: 42px; --fade-r: 100px; }
+	.chips-rail__btn {
+		position: absolute;
+		top: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		margin-top: -18px;
+		padding: 0;
+		border: 1px solid var(--c-line-strong);
+		border-radius: 50%;
+		background: var(--c-bg);
+		color: var(--c-ink);
+		cursor: pointer;
+		opacity: 0;
+		visibility: hidden;
+		transition: opacity .2s, visibility .2s, border-color .2s;
+	}
+	.chips-rail__btn:hover { border-color: var(--c-ink); }
+	.chips-rail__btn--prev { left: 0; }
+	.chips-rail__btn--next { right: 0; }
+	.chips-rail.has-prev .chips-rail__btn--prev,
+	.chips-rail.has-next .chips-rail__btn--next { opacity: 1; visibility: visible; }
+}
+
 .lp-section > .container { padding-block: 56px 8px; }
 .lp-section__head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 28px; }
 .lp-section__head--row { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 24px; }
@@ -709,8 +760,8 @@
 .lp-steps__list li::before { content: counter(lp-step); font-family: var(--f-serif); font-size: 40px; line-height: 1; color: var(--c-script-light); }
 .lp-steps__list strong { font-size: 16px; font-weight: 500; color: var(--c-bg); }
 
-/* Lista svih proizvoda na landing strani: razmak od izbora iznad */
-.shop--landing .shop-bar { margin-top: 56px; }
+/* Lista svih proizvoda na landing strani: isti razmak iznad i ispod dugmića (4px + 24px = 28px) */
+.shop--landing .shop-bar { margin-top: 24px; }
 .lp-anchor { display: block; height: 0; scroll-margin-top: 90px; }
 .shop--landing .shop-bar__h1 { font-size: 32px; }
 

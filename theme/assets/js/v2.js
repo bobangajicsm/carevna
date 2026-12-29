@@ -370,3 +370,46 @@
 	window.addEventListener('resize', update);
 	update();
 })();
+
+/* Dugmići kategorija: strelice i bledenje ivice umesto skrol trake. */
+(function () {
+	'use strict';
+	Array.prototype.slice.call(document.querySelectorAll('.chips--scroll')).forEach(function (row) {
+		var rail = document.createElement('div');
+		rail.className = 'chips-rail';
+		row.parentNode.insertBefore(rail, row);
+		rail.appendChild(row);
+
+		var smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+		/* Samo za miša: tastaturom se ionako ide sa linka na link. */
+		[['prev', -1, 'M10 3 5 8l5 5'], ['next', 1, 'm6 3 5 5-5 5']].forEach(function (dir) {
+			var btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'chips-rail__btn chips-rail__btn--' + dir[0];
+			btn.tabIndex = -1;
+			btn.setAttribute('aria-hidden', 'true');
+			btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="' + dir[2] + '"/></svg>';
+			btn.addEventListener('click', function () {
+				row.scrollBy({ left: dir[1] * row.clientWidth * 0.6, behavior: smooth ? 'smooth' : 'auto' });
+			});
+			rail.appendChild(btn);
+		});
+
+		var update = function () {
+			var max = row.scrollWidth - row.clientWidth;
+			rail.classList.toggle('has-prev', row.scrollLeft > 4);
+			rail.classList.toggle('has-next', row.scrollLeft < max - 4);
+		};
+		/* Izabrana kategorija je uvek na ekranu. */
+		var active = row.querySelector('.chip.is-active');
+		if (active) {
+			var a = active.getBoundingClientRect();
+			var r = row.getBoundingClientRect();
+			if (a.right > r.right - 40) { row.scrollLeft += a.left - r.left - (r.width - a.width) / 2; }
+		}
+		row.addEventListener('scroll', update, { passive: true });
+		window.addEventListener('resize', update);
+		if (document.fonts && document.fonts.ready) { document.fonts.ready.then(update); }
+		update();
+	});
+})();
