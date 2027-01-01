@@ -426,10 +426,10 @@
 	if (!bag) { return; }
 	var data = window.carevnaData || {};
 	var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	var SHOW_MS = 6000;
+	var SHOW_MS = 5000;
 	var CROWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 17.5L3.2 8.2l4.9 3.9L12 5.2l3.9 6.9 4.9-3.9-1.3 9.3z"/><path d="M5 20.5h14"/><circle cx="12" cy="3.6" r=".9"/><circle cx="2.9" cy="6.8" r=".8"/><circle cx="21.1" cy="6.8" r=".8"/></svg>';
 
-	var panel = null, live = null, timer = 0;
+	var panel = null, live = null, timer = 0, count = null;
 
 	function money(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' din'; }
 	function part(name) { return panel.querySelector('.added__' + name); }
@@ -444,15 +444,16 @@
 			'<button type="button" class="added__close" aria-label="Zatvori obaveštenje"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
 			'<div class="added__item"><span class="added__img"></span><span class="added__text"><span class="added__name"></span><span class="added__variant"></span><span class="added__price"></span></span></div>' +
 			'<div class="added__ship"><p class="added__ship-text"></p><div class="added__bar" aria-hidden="true"><span></span></div></div>' +
-			'<div class="added__actions"><a class="btn btn--dark added__go">Pogledaj korpu</a><button type="button" class="added__more">Nastavi kupovinu</button></div>';
+			'<div class="added__actions"><a class="btn btn--dark added__go">Pogledaj korpu</a><button type="button" class="added__more">Nastavi kupovinu</button></div>' +
+			'<span class="added__timer" aria-hidden="true"></span>';
 		part('go').href = data.cartUrl || bag.href;
 		part('close').addEventListener('click', hide);
 		part('more').addEventListener('click', hide);
-		/* Dok je miš ili fokus na obaveštenju, ne zatvara se samo. */
-		panel.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { clearTimeout(timer); } });
-		panel.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { arm(); } });
-		panel.addEventListener('focusin', function () { clearTimeout(timer); });
-		panel.addEventListener('focusout', arm);
+		/* Dok je miš ili fokus na obaveštenju, odbrojavanje stoji, pa nastavlja gde je stalo. */
+		panel.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { pause(); } });
+		panel.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { resume(); } });
+		panel.addEventListener('focusin', pause);
+		panel.addEventListener('focusout', resume);
 		document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { hide(); } });
 		document.body.appendChild(panel);
 
@@ -462,8 +463,22 @@
 		document.body.appendChild(live);
 	}
 
-	function arm() { clearTimeout(timer); timer = setTimeout(hide, SHOW_MS); }
-	function hide() { clearTimeout(timer); if (panel) { panel.classList.remove('is-open'); } }
+	/* Linija na dnu se prazni 5 s i kad dođe do kraja, obaveštenje se zatvori. */
+	function arm() {
+		stop();
+		var line = part('timer');
+		if (!line.animate) { timer = setTimeout(hide, SHOW_MS); return; }
+		count = line.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: SHOW_MS, easing: 'linear', fill: 'forwards' });
+		count.onfinish = hide;
+		if (panel.matches(':hover') && window.matchMedia('(hover: hover)').matches) { pause(); }
+	}
+	function stop() { clearTimeout(timer); if (count) { count.onfinish = null; count.cancel(); count = null; } }
+	function pause() { if (count) { count.pause(); } else { clearTimeout(timer); } }
+	function resume() {
+		if (!panel.classList.contains('is-open')) { return; }
+		if (count) { count.play(); } else { arm(); }
+	}
+	function hide() { if (count) { count.pause(); } clearTimeout(timer); if (panel) { panel.classList.remove('is-open'); } }
 
 	/* Ispod headera, poravnato sa korpom (na telefonu preko cele širine, iz CSS-a). */
 	function place() {
