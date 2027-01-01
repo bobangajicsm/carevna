@@ -548,13 +548,17 @@
 		el.style.cssText = 'left:' + x0 + 'px;top:' + y0 + 'px;width:' + size + 'px;height:' + size + 'px';
 		var im = new Image(); im.alt = ''; im.src = src; el.appendChild(im);
 		document.body.appendChild(el);
-		el.animate([
-			{ transform: 'translate(0,0) scale(.5)', opacity: 0, easing: 'ease-out' },
-			{ transform: 'translate(0,-10px) scale(1)', opacity: 1, offset: 0.25, easing: 'ease-in-out' },
-			{ transform: 'translate(' + dx * 0.6 + 'px,' + (dy * 0.75 - 24) + 'px) scale(.62)', opacity: 1, offset: 0.72, easing: 'ease-in' },
-			{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.14)', opacity: 0.5 }
-		], { duration: 760, fill: 'forwards' });
-		setTimeout(function () { el.remove(); done(); }, 750);
+		/* Jedan neprekidan luk: kreće odmah i samo ubrzava ka korpi, bez zastajanja usput. */
+		var frames = [], steps = 30, cx = dx * 0.35, cy = Math.min(0, dy) - 30;
+		for (var i = 0; i <= steps; i++) {
+			var p = i / steps;
+			var t2 = 0.45 * p + 0.55 * p * p;
+			var x = 2 * (1 - t2) * t2 * cx + t2 * t2 * dx;
+			var y = 2 * (1 - t2) * t2 * cy + t2 * t2 * dy;
+			frames.push({ transform: 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + (1 - 0.84 * t2).toFixed(3) + ')', opacity: Math.min(1, p * 8) });
+		}
+		el.animate(frames, { duration: 620, easing: 'linear', fill: 'forwards' });
+		setTimeout(function () { el.remove(); done(); }, 610);
 	}
 
 	document.body.addEventListener('carevna:added', function (e) {
