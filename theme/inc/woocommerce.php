@@ -75,6 +75,11 @@ add_filter(
 	static function ( $fragments ) {
 		$count                            = carevna_cart_count();
 		$fragments['span.js-cart-count'] = '<span class="js-cart-count">' . $count . '</span>';
+		// "ukupno|prag besplatne dostave" za obaveštenje posle dodavanja (isti račun kao na strani korpe).
+		if ( WC()->cart ) {
+			$free_min                  = function_exists( 'carevna_free_shipping_min' ) ? carevna_free_shipping_min() : 0.0;
+			$fragments['carevna_cart'] = (float) WC()->cart->get_displayed_subtotal() . '|' . $free_min;
+		}
 		return $fragments;
 	}
 );

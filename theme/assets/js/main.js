@@ -330,7 +330,8 @@
 						id: parentInput ? parentInput.value : productId,
 						variation: productId,
 						name: pdpForm.dataset.name || '',
-						value: priceEl ? Number(priceEl.textContent.replace(/[^\d]/g, '')) || 0 : 0
+						value: priceEl ? Number(priceEl.textContent.replace(/[^\d]/g, '')) || 0 : 0,
+						cart: (res.fragments && res.fragments.carevna_cart) || ''
 					} }));
 				})
 				.catch(function () { pdpForm.submit(); });
